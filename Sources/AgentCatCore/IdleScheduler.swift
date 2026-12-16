@@ -1,7 +1,7 @@
 import Foundation
 
 public enum IdleAction: String, Sendable, CaseIterable {
-    case stretch, groom, butterfly, yarn, lookAround
+    case stretch, groom, butterfly, yarn, lookAround, box
 
     public var duration: TimeInterval {
         switch self {
@@ -10,6 +10,7 @@ public enum IdleAction: String, Sendable, CaseIterable {
         case .butterfly: 9
         case .yarn: 8
         case .lookAround: 5
+        case .box: 8.5
         }
     }
 }

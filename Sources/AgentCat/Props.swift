@@ -2,8 +2,34 @@ import SwiftUI
 
 /// Things the cat uses. Each is drawn in the same 220 x 200 space as the cat.
 enum Props {
-    private static func text(_ string: String, size: CGFloat, _ color: Color, at point: CGPoint, _ c: GraphicsContext) {
-        c.draw(Text(string).font(.system(size: size, weight: .heavy, design: .rounded)).foregroundStyle(color), at: point)
+    /// Label outlines, traced once: filling a path is far cheaper than laying out text every frame.
+    private static let glyphs: [String: Path] = {
+        let base = NSFont.systemFont(ofSize: 100, weight: .heavy)
+        let font = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 100) } ?? base
+        return Dictionary(uniqueKeysWithValues: ["z", "Z", "{ }", "</>", ";", "!", "?"].map { label in
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: label, attributes: [.font: font]))
+            let outline = CGMutablePath()
+            for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+                let count = CTRunGetGlyphCount(run)
+                var ids = [CGGlyph](repeating: 0, count: count), origins = [CGPoint](repeating: .zero, count: count)
+                CTRunGetGlyphs(run, CFRange(), &ids)
+                CTRunGetPositions(run, CFRange(), &origins)
+                let runFont = (CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName] as! CTFont
+                for (id, origin) in zip(ids, origins) {
+                    guard let glyph = CTFontCreatePathForGlyph(runFont, id, nil) else { continue }
+                    outline.addPath(glyph, transform: CGAffineTransform(translationX: origin.x, y: origin.y))
+                }
+            }
+            let box = outline.boundingBox
+            let centred = CGAffineTransform(scaleX: 0.01, y: -0.01).translatedBy(x: -box.midX, y: -box.midY)
+            return (label, Path(outline).applying(centred))
+        })
+    }()
+
+    private static func text(_ label: String, size: CGFloat, _ color: Color, halo: CGFloat = 3.5, at point: CGPoint, _ c: GraphicsContext) {
+        guard let path = glyphs[label]?.applying(.init(translationX: point.x, y: point.y).scaledBy(x: size, y: size)) else { return }
+        if halo > 0 { c.stroke(path, with: .color(.white), style: StrokeStyle(lineWidth: halo, lineJoin: .round)) }
+        c.fill(path, with: .color(color))
     }
 
     /// Floats `count` labels upward from a point, fading in and out.
@@ -15,11 +41,7 @@ enum Props {
             let sway = CGFloat(sin(cycle * 2 * .pi)) * 4
             let point = CGPoint(x: origin.x + x * 20 + sway, y: origin.y - x * rise)
             let layer = CatRig.faded(c, sin(x * .pi))
-            let scaled = size * (0.7 + x * 0.5)
-            for offset in [(-1.5, 0.0), (1.5, 0), (0, -1.5), (0, 1.5)] { // halo, so it reads on any wallpaper
-                text(label, size: scaled, .white, at: point + CGPoint(x: offset.0, y: offset.1), layer)
-            }
-            text(label, size: scaled, color, at: point, layer)
+            text(label, size: size * (0.7 + x * 0.5), color, at: point, layer)
         }
     }
 
@@ -28,7 +50,7 @@ enum Props {
                  color: Color(red: 0.36, green: 0.45, blue: 0.78), t, c)
     }
 
-    static func laptop(_ p: CatPose, _ t: Double, _ c: GraphicsContext) {
+    static func laptop(_ t: Double, _ c: GraphicsContext) {
         let lid = Path(roundedRect: CGRect(x: 64, y: 139, width: 72, height: 37), cornerRadius: 6)
         CatRig.shape(lid, Color(red: 0.80, green: 0.84, blue: 0.90), c)
         CatRig.shape(Path(roundedRect: CGRect(x: 56, y: 173, width: 88, height: 7), cornerRadius: 3.5),
@@ -43,7 +65,11 @@ enum Props {
                  color: Color(red: 0.18, green: 0.55, blue: 0.45), t, c)
     }
 
-    static func flask(_ p: CatPose, _ t: Double, _ c: GraphicsContext) {
+    static func flask(_ p: CatPose, _ t: Double, _ outer: GraphicsContext) {
+        var c = outer
+        c.translateBy(x: 174, y: 179)
+        c.rotate(by: .degrees(p.flaskTilt))
+        c.translateBy(x: -174, y: -179)
         var glass = Path()
         glass.move(to: CGPoint(x: 165, y: 118))
         glass.addLine(to: CGPoint(x: 165, y: 138))
@@ -105,18 +131,221 @@ enum Props {
         }
     }
 
-    static func thought(_ p: CatPose, _ t: Double, _ c: GraphicsContext) {
+    private static func cloud(_ lobes: [(CGFloat, CGFloat, CGFloat, CGFloat)]) -> Path {
+        lobes.reduce(Path()) { $0.union(CatRig.ellipse($1.0, $1.1, $1.2, $1.3)) }
+    }
+    private static let thoughtCloud = cloud([(168, 29, 34, 27), (186, 22, 32, 28), (200, 31, 27, 24), (183, 36, 36, 20)])
+    private static let dreamCloud = cloud([(148, 54, 44, 38), (172, 42, 44, 38), (196, 54, 36, 34), (170, 64, 60, 28)])
+
+    static func thought(_ t: Double, _ c: GraphicsContext) {
         let bob = CGFloat(sin(t * 1.7)) * 1.5
         CatRig.shape(CatRig.ellipse(149, 62 + bob * 0.4, 7, 7), .white, c, line: 2.2)
         CatRig.shape(CatRig.ellipse(158, 51 + bob * 0.7, 11, 10), .white, c, line: 2.2)
-        var cloud = Path()
-        for (x, y, w, h) in [(CGFloat(168), CGFloat(29), CGFloat(34), CGFloat(27)), (186, 22, 32, 28), (200, 31, 27, 24), (183, 36, 36, 20)] {
-            cloud = cloud.union(CatRig.ellipse(x, y + bob, w, h))
-        }
-        CatRig.shape(cloud, .white, c, line: 2.4)
+        CatRig.shape(thoughtCloud.offsetBy(dx: 0, dy: bob), .white, c, line: 2.4)
         for i in 0..<3 {
             let up = max(0, CGFloat(sin(t * 4 - Double(i) * 0.9)))
             c.fill(CatRig.ellipse(173 + CGFloat(i) * 11, 30 + bob - up * 4, 6, 6), with: .color(Palette.line.opacity(0.45 + up * 0.55)))
         }
+    }
+
+    static func dream(_ t: Double, _ c: GraphicsContext) {
+        let bob = CGFloat(sin(t * 1.5)) * 1.5
+        CatRig.shape(CatRig.ellipse(116, 98, 7, 7), .white, c, line: 2.2)
+        CatRig.shape(CatRig.ellipse(126, 86 + bob * 0.5, 11, 10), .white, c, line: 2.2)
+        CatRig.shape(dreamCloud.offsetBy(dx: 0, dy: bob), .white, c, line: 2.4)
+        // A fish swimming past
+        var fish = c
+        fish.translateBy(x: 171 + CGFloat(sin(t * 1.3)) * 7, y: 53 + bob + CGFloat(sin(t * 2.6)) * 2.5)
+        let wag = CGFloat(sin(t * 9)) * 3
+        var fin = Path()
+        fin.move(to: CGPoint(x: 10, y: 0))
+        fin.addLine(to: CGPoint(x: 21, y: -8 + wag))
+        fin.addLine(to: CGPoint(x: 21, y: 8 + wag))
+        fin.closeSubpath()
+        let blue = Color(red: 0.45, green: 0.70, blue: 0.92)
+        CatRig.shape(fin, blue, fish, line: 2.2)
+        CatRig.shape(CatRig.ellipse(0, 0, 28, 17), blue, fish, line: 2.2)
+        fish.fill(CatRig.ellipse(-7, -2, 3.4, 3.4), with: .color(Palette.line))
+    }
+
+    static func bulb(_ t: Double, _ c: GraphicsContext) {
+        let glow = 0.75 + 0.25 * CGFloat(sin(t * 9))
+        for i in 0..<8 {
+            let a = Double(i) / 8 * 2 * .pi
+            var ray = Path()
+            ray.move(to: CGPoint(x: 178 + cos(a) * 21, y: 30 + sin(a) * 21))
+            ray.addLine(to: CGPoint(x: 178 + cos(a) * (25 + glow * 4), y: 30 + sin(a) * (25 + glow * 4)))
+            c.stroke(ray, with: .color(Color(red: 1, green: 0.74, blue: 0.2)), style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
+        }
+        CatRig.shape(Path(roundedRect: CGRect(x: 172, y: 40, width: 12, height: 11), cornerRadius: 3), Color(white: 0.78), c, line: 2.4)
+        CatRig.shape(CatRig.ellipse(178, 30, 27, 27), Color(red: 1, green: 0.88, blue: 0.38), c, line: 2.6)
+        c.fill(CatRig.ellipse(173, 25, 7, 8), with: .color(.white.opacity(0.85)))
+    }
+
+    static func alert(_ t: Double, _ outer: GraphicsContext) {
+        var c = outer
+        let beat = CGFloat(abs(sin(t * 4.2)))
+        c.translateBy(x: 180, y: 62)
+        c.scaleBy(x: 0.92 + beat * 0.14, y: 0.92 + beat * 0.14)
+        c.rotate(by: .degrees(sin(t * 8.4) * 4))
+        var bubble = Path()
+        bubble.move(to: CGPoint(x: -18, y: 2))
+        bubble.addLine(to: CGPoint(x: -10, y: -13))
+        bubble.addLine(to: CGPoint(x: 4, y: -10))
+        bubble.closeSubpath()
+        bubble = bubble.union(Path(roundedRect: CGRect(x: -19, y: -52, width: 38, height: 43), cornerRadius: 13))
+        CatRig.shape(bubble, Color(red: 0.93, green: 0.30, blue: 0.28), c)
+        text("!", size: 34, .white, halo: 0, at: CGPoint(x: 0, y: -30.5), c)
+    }
+
+    static func question(_ t: Double, _ c: GraphicsContext) {
+        text("?", size: 34, Color(red: 0.36, green: 0.45, blue: 0.78), halo: 5, at: CGPoint(x: 166, y: 34 + CGFloat(sin(t * 4)) * 3), c)
+    }
+
+    // MARK: Reading
+
+    static func book(_ p: CatPose, _ c: GraphicsContext) {
+        func leaf(_ tip: CGFloat, _ rise: CGFloat, _ color: Color, line: CGFloat = CatRig.lineWidth) {
+            var path = Path()
+            path.move(to: CGPoint(x: 100, y: 147 - rise))
+            path.addQuadCurve(to: CGPoint(x: 100 + tip, y: 141 - rise), control: CGPoint(x: 100 + tip * 0.5, y: 137 - rise))
+            path.addLine(to: CGPoint(x: 100 + tip, y: 173))
+            path.addQuadCurve(to: CGPoint(x: 100, y: 179), control: CGPoint(x: 100 + tip * 0.5, y: 170))
+            path.closeSubpath()
+            CatRig.shape(path, color, c, line: line)
+        }
+        for side in [CGFloat(-46), 46] { leaf(side, 5, .white, line: 2) }
+        if p.page > 0.01, p.page < 0.99 { // turning from right to left
+            let angle = Double(p.page) * .pi
+            leaf(44 * CGFloat(cos(angle)), 6 + 18 * CGFloat(sin(angle)), Color(white: 0.97), line: 2)
+        }
+        let cover = Color(red: 0.55, green: 0.42, blue: 0.78)
+        for side in [CGFloat(-50), 50] { leaf(side, 0, cover) }
+        c.fill(CatRig.ellipse(73, 157, 15, 9), with: .color(.white.opacity(0.85))) // a fish on the cover
+        var fin = Path()
+        fin.move(to: CGPoint(x: 79, y: 157)); fin.addLine(to: CGPoint(x: 86, y: 152)); fin.addLine(to: CGPoint(x: 86, y: 162))
+        c.fill(fin, with: .color(.white.opacity(0.85)))
+        for paw in [p.pawL, p.pawR] { CatRig.shape(CatRig.ellipse(paw.x, paw.y, 15, 14), Palette.cream, c, line: 2.6) }
+    }
+
+    /// Drawn in head space.
+    static func glasses(_ c: GraphicsContext) {
+        var bridge = Path()
+        bridge.move(to: CGPoint(x: -6, y: 2))
+        bridge.addQuadCurve(to: CGPoint(x: 6, y: 2), control: CGPoint(x: 0, y: -2))
+        c.stroke(bridge, with: .color(Palette.line), lineWidth: 2.6)
+        for side in [CGFloat(-1), 1] {
+            let lens = CatRig.ellipse(side * 20, 4, 28, 27)
+            c.fill(lens, with: .color(.white.opacity(0.22)))
+            c.stroke(lens, with: .color(Palette.line), lineWidth: 2.6)
+        }
+    }
+
+    // MARK: Coffee, smoke and celebration
+
+    static func mug(_ p: CatPose, _ t: Double, _ outer: GraphicsContext) {
+        var c = outer
+        c.translateBy(x: p.pawR.x - 13, y: p.pawR.y - 4)
+        c.rotate(by: .degrees(p.mugTilt))
+        for i in 0..<2 {
+            let x = CGFloat((t * 0.6 + Double(i) * 0.5).truncatingRemainder(dividingBy: 1))
+            var steam = Path()
+            let sx = CGFloat(i) * 8 - 4, sy = -14 - x * 14
+            steam.move(to: CGPoint(x: sx, y: sy))
+            steam.addQuadCurve(to: CGPoint(x: sx, y: sy - 10), control: CGPoint(x: sx + 5, y: sy - 5))
+            CatRig.faded(c, sin(x * .pi) * 0.8).stroke(steam, with: .color(.white), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+        c.stroke(CatRig.ellipse(12, 0, 12, 12), with: .color(Palette.line), lineWidth: 6)
+        c.stroke(CatRig.ellipse(12, 0, 12, 12), with: .color(Color(red: 0.32, green: 0.68, blue: 0.70)), lineWidth: 2)
+        CatRig.shape(Path(roundedRect: CGRect(x: -11, y: -12, width: 22, height: 24), cornerRadius: 5), Color(red: 0.40, green: 0.76, blue: 0.77), c, line: 2.6)
+        c.fill(CatRig.ellipse(13, 2, 13, 13), with: .color(Palette.cream))
+        c.stroke(CatRig.ellipse(13, 2, 13, 13), with: .color(Palette.line), lineWidth: 2.2)
+    }
+
+    static func puff(_ age: CGFloat, _ c: GraphicsContext) {
+        CatRig.faded(c, max(0, 1 - age * age)).drawLayer { layer in // fade as one shape
+        for i in 0..<7 {
+            let a = CGFloat(i) / 7 * 2 * .pi, reach = 8 + age * 25
+            let size = 17 + age * 15 + CGFloat(i % 3) * 4
+            CatRig.shape(CatRig.ellipse(174 + cos(a) * reach, 98 - age * 24 + sin(a) * reach * 0.75, size, size), Color(white: 0.93), layer, line: 2.2)
+        }
+        layer.fill(CatRig.ellipse(174, 98 - age * 24, 34 + age * 34, 30 + age * 26), with: .color(Color(white: 0.96)))
+        }
+    }
+
+    static func confetti(_ age: CGFloat, _ c: GraphicsContext) {
+        let colors = [Color(red: 0.95, green: 0.36, blue: 0.40), Color(red: 0.99, green: 0.78, blue: 0.25),
+                      Color(red: 0.35, green: 0.75, blue: 0.55), Color(red: 0.38, green: 0.58, blue: 0.93)]
+        let layer = CatRig.faded(c, min(1, (1 - age) * 3))
+        for i in 0..<26 {
+            let n = CGFloat(i)
+            let angle = -CGFloat.pi * (0.12 + 0.76 * (n * 0.618).truncatingRemainder(dividingBy: 1))
+            let speed = 95 + 60 * (n * 0.377).truncatingRemainder(dividingBy: 1)
+            let x = 100 + cos(angle) * speed * age * 1.15
+            let y = 78 + sin(angle) * speed * age * 1.25 + 175 * age * age
+            var piece = layer
+            piece.translateBy(x: x, y: y)
+            piece.rotate(by: .degrees(Double(n * 47 + age * 620)))
+            piece.fill(Path(CGRect(x: -3.5, y: -2, width: 7, height: 4.5 * abs(cos(age * 12 + n)) + 1)), with: .color(colors[i % 4]))
+        }
+    }
+
+    // MARK: Toys
+
+    static func yarn(_ p: CatPose, _ outer: GraphicsContext) {
+        let pink = Color(red: 0.93, green: 0.45, blue: 0.62)
+        var thread = Path()
+        thread.move(to: CGPoint(x: 206, y: 179))
+        thread.addCurve(to: CGPoint(x: p.yarnAt.x, y: p.yarnAt.y + 11), control1: CGPoint(x: 186, y: 168), control2: CGPoint(x: 178, y: 186))
+        outer.stroke(thread, with: .color(Palette.line), style: StrokeStyle(lineWidth: 4.6, lineCap: .round))
+        outer.stroke(thread, with: .color(pink), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+        var c = outer
+        c.translateBy(x: p.yarnAt.x, y: p.yarnAt.y)
+        c.rotate(by: .degrees(Double(p.yarnAt.x) * 4.2))
+        let ball = CatRig.ellipse(0, 0, 29, 29)
+        c.fill(ball, with: .color(pink))
+        var inside = c
+        inside.clip(to: ball)
+        for i in -1...1 {
+            var strand = Path()
+            strand.move(to: CGPoint(x: -15, y: CGFloat(i) * 8))
+            strand.addQuadCurve(to: CGPoint(x: 15, y: CGFloat(i) * 8), control: CGPoint(x: 0, y: CGFloat(i) * 8 - 9))
+            inside.stroke(strand, with: .color(Color(red: 0.75, green: 0.28, blue: 0.46)), lineWidth: 2.2)
+        }
+        c.stroke(ball, with: .color(Palette.line), lineWidth: CatRig.lineWidth)
+    }
+
+    static func butterfly(_ p: CatPose, _ t: Double, _ outer: GraphicsContext) {
+        var c = outer
+        c.translateBy(x: p.butterflyAt.x, y: p.butterflyAt.y)
+        let flap = 0.35 + 0.65 * CGFloat(abs(sin(t * 11)))
+        for side in [CGFloat(-1), 1] {
+            CatRig.shape(CatRig.ellipse(side * 7.5 * flap, -4, 14 * flap, 15), Color(red: 0.47, green: 0.62, blue: 0.95), c, line: 2)
+            CatRig.shape(CatRig.ellipse(side * 6 * flap, 6, 10 * flap, 10), Color(red: 0.70, green: 0.55, blue: 0.93), c, line: 2)
+        }
+        c.fill(Path(roundedRect: CGRect(x: -1.8, y: -8, width: 3.6, height: 18), cornerRadius: 1.8), with: .color(Palette.line))
+    }
+
+    private static let cardboard = Color(red: 0.82, green: 0.64, blue: 0.43)
+
+    static func boxBack(_ c: GraphicsContext) {
+        CatRig.shape(Path(CGRect(x: 46, y: 122, width: 108, height: 40)), Color(red: 0.55, green: 0.39, blue: 0.25), c)
+    }
+
+    static func boxFront(_ p: CatPose, _ c: GraphicsContext) {
+        CatRig.shape(Path(roundedRect: CGRect(x: 42, y: 130, width: 116, height: 49), cornerRadius: 2), cardboard, c)
+        c.fill(Path(CGRect(x: 91, y: 131.5, width: 18, height: 19)), with: .color(Color(red: 0.91, green: 0.78, blue: 0.58)))
+        for side in [CGFloat(-1), 1] { // open flaps
+            var flap = Path()
+            flap.move(to: CGPoint(x: 100 + side * 58, y: 130))
+            flap.addLine(to: CGPoint(x: 100 + side * 80, y: 142))
+            flap.addLine(to: CGPoint(x: 100 + side * 76, y: 154))
+            flap.addLine(to: CGPoint(x: 100 + side * 58, y: 144))
+            flap.closeSubpath()
+            CatRig.shape(flap, Color(red: 0.88, green: 0.71, blue: 0.50), c)
+        }
+        // Paws hooked over the rim whenever the cat is looking out
+        let grip = CatRig.faded(c, min(1, max(0, (p.lift + 60) / 18)))
+        for x in [CGFloat(70), 130] { CatRig.shape(CatRig.ellipse(x, 131, 18, 15), Palette.cream, grip, line: 2.6) }
     }
 }

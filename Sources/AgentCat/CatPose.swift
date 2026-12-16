@@ -6,6 +6,9 @@ struct CatPose {
     static let canvas = CGSize(width: 220, height: 200)
     static let ground: CGFloat = 178
 
+    // Whole cat, moved about the point where it touches the ground
+    var lift: CGFloat = 0, stretch: CGFloat = 1, lean: CGFloat = 0, shift: CGFloat = 0
+
     // Body, standing on `bodyBottom`
     var bodyX: CGFloat = 100, bodyBottom: CGFloat = ground
     var bodyW: CGFloat = 78, bodyH: CGFloat = 88, taper: CGFloat = 0.42
@@ -19,6 +22,7 @@ struct CatPose {
     var smile: CGFloat = 0 // closed eyes curve down (asleep) or up (happy)
     var look = CGPoint.zero // -1...1
     var mouth: CGFloat = 0 // 0 closed, 1 yawning
+    var tongue: CGFloat = 0
 
     // Arms
     var shoulderL = CGPoint(x: 80, y: 128), shoulderR = CGPoint(x: 120, y: 128)
@@ -31,7 +35,14 @@ struct CatPose {
 
     // Props, as opacities and positions
     var laptop: CGFloat = 0, flask: CGFloat = 0, goggles: CGFloat = 0
-    var thought: CGFloat = 0, zzz: CGFloat = 0
+    var glasses: CGFloat = 0, book: CGFloat = 0, mug: CGFloat = 0, box: CGFloat = 0
+    var thought: CGFloat = 0, bulb: CGFloat = 0, dream: CGFloat = 0, zzz: CGFloat = 0
+    var alert: CGFloat = 0, question: CGFloat = 0
+    var flaskTilt: CGFloat = 0, mugTilt: CGFloat = 0, page: CGFloat = 0
+    var puff: CGFloat = 0, puffAge: CGFloat = 0
+    var confetti: CGFloat = 0, confettiAge: CGFloat = 0
+    var yarn: CGFloat = 0, yarnAt = CGPoint(x: 160, y: 166)
+    var butterfly: CGFloat = 0, butterflyAt = CGPoint(x: 190, y: 30)
 
     static func mix(_ a: CatPose, _ b: CatPose, _ t: CGFloat) -> CatPose {
         if t >= 1 { return b }
@@ -39,8 +50,11 @@ struct CatPose {
         func num(_ k: WritableKeyPath<CatPose, CGFloat>) { r[keyPath: k] += (b[keyPath: k] - a[keyPath: k]) * t }
         func point(_ k: WritableKeyPath<CatPose, CGPoint>) { num(k.appending(path: \.x)); num(k.appending(path: \.y)) }
         for k in [\CatPose.bodyX, \.bodyBottom, \.bodyW, \.bodyH, \.taper, \.belly, \.feet, \.headTilt, \.earL, \.earR,
-                  \.eyes, \.smile, \.mouth, \.tailFront, \.laptop, \.flask, \.goggles, \.thought, \.zzz] { num(k) }
-        for k in [\CatPose.head, \.look, \.shoulderL, \.shoulderR, \.pawL, \.pawR, \.tail0, \.tail1, \.tail2, \.tail3] { point(k) }
+                  \.lift, \.stretch, \.lean, \.shift, \.eyes, \.smile, \.mouth, \.tongue, \.tailFront, \.laptop, \.flask,
+                  \.goggles, \.glasses, \.book, \.mug, \.box, \.thought, \.bulb, \.dream, \.zzz, \.alert, \.question,
+                  \.flaskTilt, \.mugTilt, \.page, \.puff, \.puffAge, \.confetti, \.confettiAge, \.yarn, \.butterfly] { num(k) }
+        for k in [\CatPose.head, \.look, \.shoulderL, \.shoulderR, \.pawL, \.pawR, \.tail0, \.tail1, \.tail2, \.tail3,
+                  \.yarnAt, \.butterflyAt] { point(k) }
         return r
     }
 }

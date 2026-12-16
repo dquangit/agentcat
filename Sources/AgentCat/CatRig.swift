@@ -14,14 +14,35 @@ enum CatRig {
 
     static func draw(_ p: CatPose, at t: Double, in c: GraphicsContext) {
         shadow(p, c)
-        tail(p, opacity: 1 - p.tailFront, c)
-        body(p, c)
-        tail(p, opacity: p.tailFront, c)
-        if p.laptop > 0 { arms(p, c); head(p, c); Props.laptop(p, t, faded(c, p.laptop)) }
-        else { head(p, c); arms(p, c) }
+        if p.confetti > 0 { Props.confetti(p.confettiAge, faded(c, p.confetti)) } // bursts from behind the cat
+        if p.box > 0 { Props.boxBack(faded(c, p.box)) }
+
+        var cat = c
+        if p.box > 0 { cat.clip(to: Path(CGRect(x: -50, y: -50, width: 320, height: CatPose.ground + 49))) }
+        cat.translateBy(x: p.bodyX + p.shift, y: CatPose.ground - p.lift)
+        cat.rotate(by: .degrees(p.lean))
+        cat.scaleBy(x: 1 / p.stretch, y: p.stretch)
+        cat.translateBy(x: -p.bodyX, y: -CatPose.ground)
+        tail(p, opacity: 1 - p.tailFront, cat)
+        body(p, cat)
+        tail(p, opacity: p.tailFront, cat)
+        head(p, cat)
+        arms(p, cat)
+        if p.mug > 0 { Props.mug(p, t, faded(cat, p.mug)) }
+
+        if p.laptop > 0 { Props.laptop(t, faded(c, p.laptop)) }
+        if p.book > 0 { Props.book(p, faded(c, p.book)) }
+        if p.box > 0 { Props.boxFront(p, faded(c, p.box)) }
         if p.flask > 0 { Props.flask(p, t, faded(c, p.flask)) }
-        if p.thought > 0 { Props.thought(p, t, faded(c, p.thought)) }
+        if p.yarn > 0 { Props.yarn(p, faded(c, p.yarn)) }
+        if p.butterfly > 0 { Props.butterfly(p, t, faded(c, p.butterfly)) }
+        if p.thought > 0 { Props.thought(t, faded(c, p.thought)) }
+        if p.bulb > 0 { Props.bulb(t, faded(c, p.bulb)) }
+        if p.dream > 0 { Props.dream(t, faded(c, p.dream)) }
         if p.zzz > 0 { Props.zzz(p, t, faded(c, p.zzz)) }
+        if p.alert > 0 { Props.alert(t, faded(c, p.alert)) }
+        if p.question > 0 { Props.question(t, faded(c, p.question)) }
+        if p.puff > 0 { Props.puff(p.puffAge, faded(c, p.puff)) }
     }
 
     static func faded(_ c: GraphicsContext, _ opacity: CGFloat) -> GraphicsContext {
@@ -40,7 +61,9 @@ enum CatRig {
     }
 
     private static func shadow(_ p: CatPose, _ c: GraphicsContext) {
-        c.fill(ellipse(p.bodyX, CatPose.ground + 2, p.bodyW * 1.15, 12), with: .color(.black.opacity(0.16)))
+        guard p.box < 0.5 else { return }
+        let size = max(0.5, 1 - abs(p.lift) / 90)
+        c.fill(ellipse(p.bodyX + p.shift, CatPose.ground + 2, p.bodyW * 1.15 * size, 12 * size), with: .color(.black.opacity(0.16)))
     }
 
     // MARK: Body
@@ -152,6 +175,7 @@ enum CatRig {
 
         face(p, c)
         if p.goggles > 0 { Props.goggles(faded(c, p.goggles)) }
+        if p.glasses > 0 { Props.glasses(faded(c, p.glasses)) }
     }
 
     private static func ear(_ side: CGFloat, fold: CGFloat, _ outer: GraphicsContext) {
@@ -206,6 +230,9 @@ enum CatRig {
             m.addQuadCurve(to: CGPoint(x: 0, y: 17), control: CGPoint(x: -3, y: 24))
             m.addQuadCurve(to: CGPoint(x: 7, y: 19), control: CGPoint(x: 3, y: 24))
             c.stroke(m, with: .color(Palette.line), style: thin)
+        }
+        if p.tongue > 0.05 {
+            shape(Path(roundedRect: CGRect(x: -4, y: 20, width: 8, height: 10 * p.tongue), cornerRadius: 4), Palette.pink, c, line: 1.8)
         }
         var nose = Path()
         nose.move(to: CGPoint(x: -4.5, y: 11.5))

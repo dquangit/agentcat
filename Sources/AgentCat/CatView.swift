@@ -1,16 +1,59 @@
 import SwiftUI
 
 struct CatView: View {
-    let animator: CatAnimator
+    static let labelHeight: CGFloat = 20
+    static func size(scale: CGFloat) -> CGSize {
+        CGSize(width: CatPose.canvas.width * scale, height: CatPose.canvas.height * scale + labelHeight)
+    }
+
+    let controller: CatController
     let scale: CGFloat
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: animator.frameInterval)) { timeline in
-            Canvas { context, _ in
-                context.scaleBy(x: scale, y: scale)
-                CatRig.draw(animator.pose(at: timeline.date), at: animator.elapsed(at: timeline.date), in: context)
+        let animator = controller.animator
+        VStack(spacing: 0) {
+            TimelineView(.animation(minimumInterval: animator.frameInterval, paused: controller.paused)) { timeline in
+                Canvas { context, _ in
+                    context.scaleBy(x: scale, y: scale)
+                    CatRig.draw(animator.pose(at: timeline.date), at: animator.clock(at: timeline.date), in: context)
+                }
             }
+            .frame(width: CatPose.canvas.width * scale, height: CatPose.canvas.height * scale)
+            .overlay(alignment: .topLeading) { badge }
+            label.frame(height: Self.labelHeight)
         }
-        .frame(width: CatPose.canvas.width * scale, height: CatPose.canvas.height * scale)
+        .accessibilityElement()
+        .accessibilityLabel("Agent cat: \(text)")
+    }
+
+    private var text: String {
+        guard let session = controller.display.session else { return controller.display.mood.label }
+        return session.project.isEmpty ? controller.display.mood.label : "\(session.project) · \(controller.display.mood.label)"
+    }
+
+    /// Shown only when more than one session is busy.
+    @ViewBuilder private var badge: some View {
+        if controller.display.activeCount > 1 {
+            Text("\(controller.display.activeCount)")
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(minWidth: 20, minHeight: 20)
+                .background(Color(red: 0.36, green: 0.45, blue: 0.78), in: .circle)
+                .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                .padding(4)
+        }
+    }
+
+    @ViewBuilder private var label: some View {
+        if controller.hovering {
+            Text(text)
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(.black.opacity(0.72), in: .capsule)
+        }
     }
 }

@@ -1,28 +1,37 @@
-import AgentCatCore
 import AppKit
 import SwiftUI
 
-/// Renders every act to one contact sheet, for checking the artwork without watching it live.
+/// Renders contact sheets of every act, for checking the artwork without watching it live.
 @MainActor
 enum Snapshots {
-    static func write(to path: String, acts: [(String, Act)], times: [Double] = [0.6, 1.5, 2.4, 3.3], dark: Bool = false) {
-        let sheet = VStack(spacing: 6) {
-            ForEach(acts, id: \.0) { name, act in
-                HStack(spacing: 6) {
-                    Text(name).font(.headline).foregroundStyle(dark ? .white : .black).frame(width: 90)
-                    ForEach(times, id: \.self) { t in
-                        Canvas { c, _ in CatRig.draw(Poses.pose(for: act, at: t), at: t, in: c) }
-                            .frame(width: CatPose.canvas.width, height: CatPose.canvas.height)
-                            .border(.gray.opacity(0.3))
+    static func write(toFolder folder: String, acts: [(String, Act)], columns: Int = 8) {
+        for (index, start) in stride(from: 0, to: acts.count, by: 4).enumerated() {
+            let sheet = VStack(spacing: 4) {
+                ForEach(acts[start..<min(start + 4, acts.count)], id: \.0) { name, act in
+                    let length = Poses.routine(for: act).reduce(0) { $0 + $1.length }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).font(.headline).foregroundStyle(.black)
+                        ForEach(0..<2) { row in
+                            HStack(spacing: 4) {
+                                ForEach(0..<columns, id: \.self) { column in
+                                    let t = length * (Double(row * columns + column) + 0.5) / Double(columns * 2)
+                                    Canvas { c, _ in
+                                        c.scaleBy(x: 0.85, y: 0.85)
+                                        CatRig.draw(Poses.pose(for: act, at: t), at: t, in: c)
+                                    }
+                                    .frame(width: 187, height: 170)
+                                    .border(.gray.opacity(0.35))
+                                }
+                            }
+                        }
                     }
                 }
             }
+            .padding(8)
+            .background(Color(white: 0.93))
+            guard let image = ImageRenderer(content: sheet).cgImage else { continue }
+            try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?
+                .write(to: URL(fileURLWithPath: "\(folder)/sheet\(index + 1).png"))
         }
-        .padding(10)
-        .background(dark ? Color(white: 0.13) : Color(white: 0.93))
-        let renderer = ImageRenderer(content: sheet)
-        renderer.scale = 1.5
-        guard let image = renderer.cgImage else { return }
-        try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
     }
 }
