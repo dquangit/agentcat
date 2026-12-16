@@ -1,14 +1,18 @@
 import AgentCatCore
 import AppKit
 import Observation
+import SwiftUI
 
 /// Turns agent events into what the cat does.
 @MainActor @Observable
 final class CatController {
     let animator = CatAnimator()
     private(set) var display = Display(mood: .sleeping, session: nil, activeCount: 0)
-    var hovering = false
-    var coat = Coat.orange
+    private(set) var hovering = false
+    func hover(_ over: Bool) { if over != hovering { hovering = over } }
+    var look = SleepFlipbook.Key(coat: .orange, scale: 1, pixels: 2) {
+        didSet { if look != oldValue { animator.wake() } }
+    }
     /// True while the cat can't be seen, so nothing needs drawing.
     var paused = false
 
@@ -19,6 +23,8 @@ final class CatController {
     @ObservationIgnored private var source: DispatchSourceRead?
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var nextPrune = Date.now
+    @ObservationIgnored private var sleepBook: SleepFlipbook?
+    @ObservationIgnored private var drawing: (key: SleepFlipbook.Key, task: Task<Void, Never>)?
 
     func start() {
         if let fd = EventChannel.listen() {
@@ -34,15 +40,56 @@ final class CatController {
         } else {
             NSLog("AgentCat: could not listen on %@", EventChannel.defaultPath)
         }
-        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+        refresh()
+    }
+
+    /// Checks often while something is happening, and rarely while the cat sleeps. New events
+    /// refresh straight away either way.
+    private func scheduleNextRefresh(resting: Bool) {
+        let interval = resting ? 2 : 0.25
+        guard timer?.timeInterval != interval else { return }
+        timer?.invalidate()
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
-        timer.tolerance = 0.1
+        timer.tolerance = interval * 0.4
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
 
+    /// Swaps in the flipbook once the cat is properly asleep, drawing it first if needed.
+    private func settleIntoSleep() {
+        guard !animator.isFallingAsleep, !paused else { return }
+        if let sleepBook, sleepBook.key == look { return animator.doze(with: sleepBook) }
+        guard drawing?.key != look else { return }
+        drawing?.task.cancel()
+        let key = look
+        drawing = (key, Task { [weak self] in
+            let book = await SleepFlipbook.draw(key)
+            guard let self, !Task.isCancelled else { return }
+            sleepBook = book
+            drawing = nil
+            refresh()
+        })
+    }
+
     var sessions: [SessionSummary] { store.summaries(at: .now) }
+
+    /// Whether something is drawn within a few points of `point`, measured from the view's top left.
+    func isCat(at point: CGPoint) -> Bool {
+        let reach: CGFloat = 4, now = Date.now
+        let canvas = Canvas { [animator, look] c, _ in
+            c.translateBy(x: reach - point.x, y: reach - point.y)
+            c.scaleBy(x: look.scale, y: look.scale)
+            CatRig.draw(animator.pose(at: now), coat: look.coat, at: animator.clock(at: now), in: c)
+        }
+        guard let image = ImageRenderer(content: canvas.frame(width: reach * 2, height: reach * 2)).cgImage else { return true }
+        var alpha = [UInt8](repeating: 0, count: image.width * image.height)
+        let area = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        CGContext(data: &alpha, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width,
+                  space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue)?.draw(image, in: area)
+        return alpha.contains { $0 > 90 } // the ground shadow is fainter than this
+    }
 
     func click() {
         if display.mood == .needsYou {
@@ -73,6 +120,9 @@ final class CatController {
             begin(action, at: now)
         }
         animator.play(idle.map { .idle($0.action) } ?? .mood(next.mood), at: now)
+        let resting = asleep && idle == nil && !animator.still
+        if resting { settleIntoSleep() }
+        scheduleNextRefresh(resting: resting && animator.flipbook != nil)
     }
 }
 

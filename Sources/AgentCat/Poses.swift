@@ -19,7 +19,7 @@ enum Poses {
     /// Moods loop through several beats, so the cat doesn't repeat one short motion.
     static func routine(for act: Act) -> [Beat] {
         switch act {
-        case .mood(.sleeping): [Beat(length: 9, pose: sleeping), Beat(length: 8, pose: dreaming), Beat(length: 9, pose: sleeping), Beat(length: 3, pose: twitching)]
+        case .mood(.sleeping): Breath.night.map { Beat(length: Breath.length, pose: $0.pose) }
         case .mood(.thinking): [Beat(length: 3.4, pose: chinTap), Beat(length: 2.8, pose: ponder), Beat(length: 2.2, pose: scratchHead), Beat(length: 2, pose: eureka)]
         case .mood(.coding): [Beat(length: 3.6, pose: typing), Beat(length: 2.4, pose: frenzy), Beat(length: 2.6, pose: typing), Beat(length: 3, pose: coffee), Beat(length: 2.2, pose: peer)]
         case .mood(.testing): [Beat(length: 3, pose: observe), Beat(length: 2.6, pose: swirl), Beat(length: 2.4, pose: bang)]
@@ -113,9 +113,27 @@ enum Poses {
 
     // MARK: Sleeping
 
+    /// Sleep is built from breaths of equal length that all start and end in the same pose,
+    /// so `SleepFlipbook` can draw each kind once and replay them in any order.
+    enum Breath: CaseIterable {
+        case still, flick, dreamBegins, dreamEnds, twitch
+        static let length = 4.0
+        static let night: [Breath] = [.still, .flick, .dreamBegins, .dreamEnds, .still, .flick, .twitch]
+
+        func pose(_ t: Double) -> CatPose {
+            switch self {
+            case .still: Poses.sleeping(t)
+            case .flick: Poses.flicking(t)
+            case .dreamBegins: Poses.dreamBegins(t)
+            case .dreamEnds: Poses.dreamEnds(t)
+            case .twitch: Poses.twitching(t)
+            }
+        }
+    }
+
     static func sleeping(_ t: Double) -> CatPose {
         var p = CatPose()
-        let breath = wave(t, 4.2)
+        let breath = wave(t, Breath.length)
         p.bodyX = 112
         p.bodyW = 134 + breath * 1.5
         p.bodyH = 66 + breath * 4
@@ -126,7 +144,7 @@ enum Poses {
         p.headTilt = -9 + breath * 0.8
         p.eyes = 0
         p.earL = 6
-        p.earR = 6 + pulse(t, every: 6.1, length: 0.3) * 16
+        p.earR = 6
         p.shoulderL = CGPoint(x: 70, y: 170)
         p.shoulderR = CGPoint(x: 92, y: 170)
         p.pawL = CGPoint(x: 62, y: 172)
@@ -134,30 +152,45 @@ enum Poses {
         p.tail0 = CGPoint(x: 172, y: 154)
         p.tail1 = CGPoint(x: 182, y: 180)
         p.tail2 = CGPoint(x: 140, y: 174)
-        p.tail3 = CGPoint(x: 108, y: 168 - pulse(t, every: 5.2, length: 0.8, offset: 3) * 9)
+        p.tail3 = CGPoint(x: 108, y: 168)
         p.tailFront = 1
         p.zzz = 1
         return p
     }
 
-    static func dreaming(_ t: Double) -> CatPose {
+    static func flicking(_ t: Double) -> CatPose {
         var p = sleeping(t)
-        p.zzz = 0
-        p.dream = 1
-        p.smile = 0.15
-        p.mouth = hold(t, 3, 5.4) * (0.16 + 0.1 * abs(wave(t, 0.5))) // chewing in its sleep
+        p.earR += (pulse(t, every: 10, length: 0.35, offset: 9.2) + pulse(t, every: 10, length: 0.35, offset: 8.8)) * 16
+        p.tail3.y -= pulse(t, every: 10, length: 0.8, offset: 7.6) * 9
+        return p
+    }
+
+    static func dreamBegins(_ t: Double) -> CatPose {
+        var p = sleeping(t)
+        p.dream = ramp(t, 0.1, 0.6)
+        p.zzz = 1 - ramp(t, 0, 0.3)
+        return p
+    }
+
+    static func dreamEnds(_ t: Double) -> CatPose {
+        var p = sleeping(t)
+        let tasty = hold(t, 0.3, 3.2)
+        p.smile = 0.15 * tasty
+        p.mouth = tasty * (0.16 + 0.1 * abs(wave(t, 0.5))) // chewing in its sleep
+        p.dream = 1 - ramp(t, 3.3, 3.8)
+        p.zzz = ramp(t, 3.6, 4)
         return p
     }
 
     static func twitching(_ t: Double) -> CatPose {
         var p = sleeping(t)
-        let run = hold(t, 0.3, 2.6)
-        p.pawL.x += wave(t, 0.28) * 3.5 * run
-        p.pawR.x += wave(t, 0.28, 0.4) * 3.5 * run
-        p.pawL.y -= max(0, wave(t, 0.28)) * 3 * run
-        p.pawR.y -= max(0, wave(t, 0.28, 0.4)) * 3 * run
-        p.earL += wave(t, 0.4) * 7 * run
-        p.tail3.y -= abs(wave(t, 0.8)) * 10 * run
+        let run = hold(t, 0.4, 3.4)
+        p.pawL.x += wave(t, 0.5) * 3.5 * run
+        p.pawR.x += wave(t, 0.5, 0.4) * 3.5 * run
+        p.pawL.y -= max(0, wave(t, 0.5)) * 3 * run
+        p.pawR.y -= max(0, wave(t, 0.5, 0.4)) * 3 * run
+        p.earL += wave(t, 0.6) * 7 * run
+        p.tail3.y -= abs(wave(t, 1)) * 10 * run
         return p
     }
 

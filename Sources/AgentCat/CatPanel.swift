@@ -40,6 +40,9 @@ final class CatHostingView: NSHostingView<CatView> {
     var onClick: () -> Void = {}
     var onDragEnd: () -> Void = {}
     var onHover: (Bool) -> Void = { _ in }
+    /// Whether the cat itself is drawn at a point, measured from the top left.
+    var isCat: (CGPoint) -> Bool = { _ in true }
+    private var follower: Timer?
     private var grab: (mouse: NSPoint, origin: NSPoint)?
     private var dragged = false
 
@@ -79,6 +82,29 @@ final class CatHostingView: NSHostingView<CatView> {
                                        owner: self, userInfo: ["cat": true]))
     }
 
-    override func mouseEntered(with event: NSEvent) { onHover(true) }
-    override func mouseExited(with event: NSEvent) { onHover(false) }
+    override func mouseEntered(with event: NSEvent) {
+        guard follower == nil else { return }
+        let timer = Timer(timeInterval: 0.06, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.followPointer() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        follower = timer
+        followPointer()
+    }
+
+    /// macOS gives this window every click inside the drawn area, gaps included. So while the pointer
+    /// is over the window, accept clicks only where the cat is and let the rest fall through.
+    private func followPointer() {
+        guard grab == nil else { return }
+        let mouse = NSEvent.mouseLocation
+        guard let window, window.isVisible, window.contentView === self, window.frame.contains(mouse) else {
+            follower?.invalidate()
+            follower = nil
+            window?.ignoresMouseEvents = false
+            return onHover(false)
+        }
+        let over = isCat(CGPoint(x: mouse.x - window.frame.minX, y: window.frame.maxY - mouse.y))
+        if window.ignoresMouseEvents == over { window.ignoresMouseEvents = !over }
+        onHover(over)
+    }
 }

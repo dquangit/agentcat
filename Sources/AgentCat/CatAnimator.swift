@@ -8,12 +8,18 @@ final class CatAnimator {
     private static let blend: TimeInterval = 0.35
 
     private(set) var act = Act.mood(.sleeping)
-    @ObservationIgnored private let born = Date.now
-    @ObservationIgnored private var startedAt = Date.now - 10
+    /// While the cat is fast asleep a flipbook stands in for live drawing. The two overlap for a
+    /// moment at each handover, so there is never a blank frame.
+    private(set) var flipbook: SleepFlipbook?
+    private(set) var drawsLive = true
+    @ObservationIgnored private var handover: Task<Void, Never>?
+
+    @ObservationIgnored let born = Date.now
+    @ObservationIgnored private(set) var startedAt = Date.now
     @ObservationIgnored private var offset = 0.0
     @ObservationIgnored private var pokedAt = Date.distantPast
     /// Set when the user has asked macOS to reduce motion: each act becomes a still picture.
-    var still = false
+    var still = false { didSet { if still { wake() } } }
     @ObservationIgnored private var previous = Poses.pose(for: .mood(.sleeping), at: 0)
 
     func play(_ next: Act, at now: Date = .now) {
@@ -22,6 +28,29 @@ final class CatAnimator {
         startedAt = now
         offset = Poses.randomStart(for: next)
         act = next
+        wake()
+    }
+
+    var isFallingAsleep: Bool { act == .mood(.sleeping) && Date.now.timeIntervalSince(startedAt) < 1 }
+
+    func doze(with book: SleepFlipbook) {
+        guard flipbook == nil, act == .mood(.sleeping), !still else { return }
+        flipbook = book
+        handover?.cancel()
+        handover = Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            if !Task.isCancelled { drawsLive = false }
+        }
+    }
+
+    func wake() {
+        guard flipbook != nil else { return }
+        drawsLive = true
+        handover?.cancel()
+        handover = Task {
+            try? await Task.sleep(for: .milliseconds(50))
+            if !Task.isCancelled { flipbook = nil }
+        }
     }
 
     /// A little hop, for clicks while the cat is busy.

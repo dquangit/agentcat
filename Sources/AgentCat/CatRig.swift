@@ -36,7 +36,7 @@ enum CatRig {
         if p.thought > 0 { Props.thought(t, faded(c, p.thought)) }
         if p.bulb > 0 { Props.bulb(t, faded(c, p.bulb)) }
         if p.dream > 0 { Props.dream(t, faded(c, p.dream)) }
-        if p.zzz > 0 { Props.zzz(p, t, faded(c, p.zzz)) }
+        if p.zzz > 0 { Props.zzz(t, faded(c, p.zzz)) }
         if p.alert > 0 { Props.alert(t, faded(c, p.alert)) }
         if p.question > 0 { Props.question(t, faded(c, p.question)) }
         if p.puff > 0 { Props.puff(p.puffAge, faded(c, p.puff)) }

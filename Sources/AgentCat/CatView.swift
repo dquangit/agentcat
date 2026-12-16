@@ -10,12 +10,21 @@ struct CatView: View {
     let scale: CGFloat
 
     var body: some View {
-        let animator = controller.animator, coat = controller.coat
+        let animator = controller.animator, coat = controller.look.coat
         VStack(spacing: 0) {
-            TimelineView(.animation(minimumInterval: animator.frameInterval, paused: controller.paused)) { timeline in
-                Canvas { context, _ in
+            TimelineView(.animation(minimumInterval: animator.frameInterval, paused: controller.paused || !animator.drawsLive)) { timeline in
+                Canvas { context, canvas in
+                    // SwiftUI trims a canvas to what was drawn, and the picture can jump for a frame when that
+                    // area changes. Too faint to show up, this keeps it constant.
+                    context.fill(Path(CGRect(origin: .zero, size: canvas)), with: .color(.black.opacity(0.001)))
                     context.scaleBy(x: scale, y: scale)
                     CatRig.draw(animator.pose(at: timeline.date), coat: coat, at: animator.clock(at: timeline.date), in: context)
+                }
+            }
+            .opacity(animator.drawsLive ? 1 : 0)
+            .overlay {
+                if let book = animator.flipbook {
+                    SleepFlipbookView(book: book, asleepSince: animator.startedAt, clockStart: animator.born)
                 }
             }
             .frame(width: CatPose.canvas.width * scale, height: CatPose.canvas.height * scale)

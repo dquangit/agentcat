@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = makeMenu()
         statusItem = item
 
-        controller.coat = defaults.string(forKey: "coat").flatMap(Coat.init) ?? .orange
+        controller.look.coat = defaults.string(forKey: "coat").flatMap(Coat.init) ?? .orange
         showCat()
         restorePosition()
         updateVisibility()
@@ -41,11 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Window
 
     private func showCat() {
+        controller.look.scale = size.scale
         let view = CatHostingView(rootView: CatView(controller: controller, scale: size.scale))
         view.sizingOptions = []
         view.menu = makeMenu()
         view.onClick = { [controller] in controller.click() }
-        view.onHover = { [controller] in controller.hovering = $0 }
+        view.isCat = { [controller] in controller.isCat(at: $0) }
+        view.onHover = { [controller] in controller.hover($0) }
         view.onDragEnd = { [weak self] in self?.settle(animated: true) }
         panel.contentView = view
         panel.setContentSize(CatView.size(scale: size.scale))
@@ -58,7 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             panel.setFrameOrigin(NSPoint(x: area.maxX - panel.frame.width - 20, y: area.minY + 4))
         }
         panel.setFrameOrigin(panel.clamp(panel.frame.origin))
+        sharpenForScreen()
     }
+
+    @objc private func sharpenForScreen() { controller.look.pixels = panel.screen?.backingScaleFactor ?? 2 }
 
     /// Nudges the cat back on screen if needed and remembers where it is.
     private func settle(animated: Bool) {
@@ -80,6 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                               name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(sharpenForScreen),
+                                               name: NSWindow.didChangeBackingPropertiesNotification, object: panel)
         motionChanged()
     }
 
@@ -121,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item)
         }
         let coats = NSMenu()
-        for option in Coat.allCases { add(option.rawValue, #selector(pickCoat), on: option == controller.coat, to: coats, value: option.rawValue) }
+        for option in Coat.allCases { add(option.rawValue, #selector(pickCoat), on: option == controller.look.coat, to: coats, value: option.rawValue) }
         addSubmenu("Cat", coats)
         let sizes = NSMenu()
         for option in Size.allCases { add(option.rawValue, #selector(pickSize), on: option == size, to: sizes, value: option.rawValue) }
@@ -136,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func pickCoat(_ item: NSMenuItem) {
         guard let choice = (item.representedObject as? String).flatMap(Coat.init) else { return }
-        controller.coat = choice
+        controller.look.coat = choice
         defaults.set(choice.rawValue, forKey: "coat")
     }
 

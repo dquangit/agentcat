@@ -45,8 +45,10 @@ enum Props {
         }
     }
 
-    static func zzz(_ p: CatPose, _ t: Double, _ c: GraphicsContext) {
-        floating(["z", "z", "Z"], from: p.head + CGPoint(x: 48, y: -40), rise: 62, period: 5.4, size: 19,
+    static let zzzPeriod = 6.0, dreamPeriod = 4.0 // whole loops, for SleepFlipbook
+
+    static func zzz(_ t: Double, _ c: GraphicsContext) {
+        floating(["z", "z", "Z"], from: CGPoint(x: 114, y: 103), rise: 62, period: zzzPeriod, size: 19,
                  color: Color(red: 0.36, green: 0.45, blue: 0.78), t, c)
     }
 
@@ -149,14 +151,15 @@ enum Props {
     }
 
     static func dream(_ t: Double, _ c: GraphicsContext) {
-        let bob = CGFloat(sin(t * 1.5)) * 1.5
+        let turn = t / dreamPeriod * 2 * .pi
+        let bob = CGFloat(sin(turn)) * 1.5
         CatRig.shape(CatRig.ellipse(116, 98, 7, 7), .white, c, line: 2.2)
         CatRig.shape(CatRig.ellipse(126, 86 + bob * 0.5, 11, 10), .white, c, line: 2.2)
         CatRig.shape(dreamCloud.offsetBy(dx: 0, dy: bob), .white, c, line: 2.4)
         // A fish swimming past
         var fish = c
-        fish.translateBy(x: 171 + CGFloat(sin(t * 1.3)) * 7, y: 53 + bob + CGFloat(sin(t * 2.6)) * 2.5)
-        let wag = CGFloat(sin(t * 9)) * 3
+        fish.translateBy(x: 171 + CGFloat(cos(turn)) * 7, y: 53 + bob + CGFloat(sin(turn * 2)) * 2.5)
+        let wag = CGFloat(sin(turn * 6)) * 3
         var fin = Path()
         fin.move(to: CGPoint(x: 10, y: 0))
         fin.addLine(to: CGPoint(x: 21, y: -8 + wag))

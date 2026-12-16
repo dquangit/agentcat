@@ -54,6 +54,8 @@ running, events are dropped.
 - `Sources/AgentCatCore`: event parsing, command classification, session state (tested)
 - `Sources/agentcat-hook`: the helper
 - `Sources/AgentCat`: the window and the cat. Poses are functions of time in `Poses.swift`.
+  Asleep, the cat switches from live drawing to a saved loop (`SleepFlipbook.swift`) that macOS
+  plays by itself, so it uses almost no power.
 
 ```sh
 xcrun swift test                                             # unit tests
