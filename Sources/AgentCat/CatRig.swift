@@ -1,0 +1,217 @@
+import SwiftUI
+
+enum Palette {
+    static let fur = Color(red: 0.96, green: 0.65, blue: 0.32)
+    static let stripe = Color(red: 0.85, green: 0.49, blue: 0.19)
+    static let cream = Color(red: 1.0, green: 0.95, blue: 0.87)
+    static let line = Color(red: 0.33, green: 0.20, blue: 0.15)
+    static let pink = Color(red: 0.96, green: 0.58, blue: 0.58)
+}
+
+/// Draws a `CatPose`.
+enum CatRig {
+    static let lineWidth: CGFloat = 3
+
+    static func draw(_ p: CatPose, at t: Double, in c: GraphicsContext) {
+        shadow(p, c)
+        tail(p, opacity: 1 - p.tailFront, c)
+        body(p, c)
+        tail(p, opacity: p.tailFront, c)
+        if p.laptop > 0 { arms(p, c); head(p, c); Props.laptop(p, t, faded(c, p.laptop)) }
+        else { head(p, c); arms(p, c) }
+        if p.flask > 0 { Props.flask(p, t, faded(c, p.flask)) }
+        if p.thought > 0 { Props.thought(p, t, faded(c, p.thought)) }
+        if p.zzz > 0 { Props.zzz(p, t, faded(c, p.zzz)) }
+    }
+
+    static func faded(_ c: GraphicsContext, _ opacity: CGFloat) -> GraphicsContext {
+        var c = c
+        c.opacity *= opacity
+        return c
+    }
+
+    static func shape(_ path: Path, _ fill: Color, _ c: GraphicsContext, line: CGFloat = lineWidth) {
+        c.fill(path, with: .color(fill))
+        c.stroke(path, with: .color(Palette.line), style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
+    }
+
+    static func ellipse(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> Path {
+        Path(ellipseIn: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h))
+    }
+
+    private static func shadow(_ p: CatPose, _ c: GraphicsContext) {
+        c.fill(ellipse(p.bodyX, CatPose.ground + 2, p.bodyW * 1.15, 12), with: .color(.black.opacity(0.16)))
+    }
+
+    // MARK: Body
+
+    private static func body(_ p: CatPose, _ c: GraphicsContext) {
+        let x = p.bodyX, bottom = p.bodyBottom, top = bottom - p.bodyH
+        let half = p.bodyW / 2, shoulder = half * p.taper
+        var path = Path()
+        path.move(to: CGPoint(x: x, y: top))
+        for side in [CGFloat(1), -1] {
+            let wide = CGPoint(x: x + side * half, y: bottom - p.bodyH * 0.3)
+            if side == 1 {
+                path.addCurve(to: wide, control1: CGPoint(x: x + shoulder, y: top), control2: CGPoint(x: wide.x, y: bottom - p.bodyH * 0.65))
+                path.addCurve(to: CGPoint(x: x, y: bottom), control1: CGPoint(x: wide.x, y: bottom - 2), control2: CGPoint(x: x + half * 0.6, y: bottom))
+            } else {
+                path.addCurve(to: wide, control1: CGPoint(x: x - half * 0.6, y: bottom), control2: CGPoint(x: wide.x, y: bottom - 2))
+                path.addCurve(to: CGPoint(x: x, y: top), control1: CGPoint(x: wide.x, y: bottom - p.bodyH * 0.65), control2: CGPoint(x: x - shoulder, y: top))
+            }
+        }
+        path.closeSubpath()
+        c.fill(path, with: .color(Palette.fur))
+
+        var inside = c
+        inside.clip(to: path)
+        faded(inside, p.belly).fill(ellipse(x, bottom - p.bodyH * 0.26, p.bodyW * 0.56, p.bodyH * 0.72), with: .color(Palette.cream))
+        // Back stripes, visible when curled up
+        let back = faded(inside, 1 - p.belly)
+        for i in 0..<3 {
+            let sx = x + 4 + CGFloat(i) * 19
+            var stripe = Path()
+            stripe.move(to: CGPoint(x: sx, y: top - 4))
+            stripe.addQuadCurve(to: CGPoint(x: sx + 5, y: top + 21 - CGFloat(i) * 2), control: CGPoint(x: sx + 8, y: top + 8))
+            back.stroke(stripe, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+        }
+        c.stroke(path, with: .color(Palette.line), lineWidth: lineWidth)
+
+        let feet = faded(c, p.feet)
+        for side in [CGFloat(-1), 1] { shape(ellipse(x + side * 29, bottom - 5, 27, 14), Palette.cream, feet) }
+    }
+
+    private static func tail(_ p: CatPose, opacity: CGFloat, _ c: GraphicsContext) {
+        guard opacity > 0 else { return }
+        let c = faded(c, opacity)
+        var path = Path()
+        path.move(to: p.tail0)
+        path.addCurve(to: p.tail3, control1: p.tail1, control2: p.tail2)
+        func stroke(_ path: Path, _ color: Color, _ width: CGFloat, _ cap: CGLineCap = .round) {
+            c.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: cap))
+        }
+        stroke(path, Palette.line, 17 + lineWidth)
+        stroke(path, Palette.fur, 14)
+        for i in 0..<3 {
+            let at = 0.34 + CGFloat(i) * 0.16
+            stroke(path.trimmedPath(from: at, to: at + 0.05), Palette.stripe, 14, .butt)
+        }
+        stroke(path.trimmedPath(from: 0.85, to: 1), Palette.cream, 14)
+    }
+
+    private static func arms(_ p: CatPose, _ c: GraphicsContext) {
+        for (shoulder, paw) in [(p.shoulderL, p.pawL), (p.shoulderR, p.pawR)] {
+            var path = Path()
+            path.move(to: shoulder)
+            let out: CGFloat = shoulder.x < p.bodyX ? -5 : 5
+            path.addQuadCurve(to: paw, control: CGPoint(x: (shoulder.x + paw.x) / 2 + out, y: (shoulder.y + paw.y) / 2 + 4))
+            c.stroke(path, with: .color(Palette.line), style: StrokeStyle(lineWidth: 16 + lineWidth, lineCap: .round))
+            c.stroke(path, with: .color(Palette.fur), style: StrokeStyle(lineWidth: 13, lineCap: .round))
+            // Hide the outline where the arm meets the body
+            c.fill(ellipse(shoulder.x, shoulder.y - 1, 17, 17), with: .color(Palette.fur))
+            c.fill(ellipse(paw.x, paw.y, 14, 13.5), with: .color(Palette.cream))
+        }
+    }
+
+    // MARK: Head (drawn around its own centre)
+
+    private static func head(_ p: CatPose, _ outer: GraphicsContext) {
+        var c = outer
+        c.translateBy(x: p.head.x, y: p.head.y)
+        c.rotate(by: .degrees(p.headTilt))
+
+        for side in [CGFloat(-1), 1] { ear(side, fold: side < 0 ? p.earL : p.earR, c) }
+
+        var skull = Path()
+        skull.move(to: CGPoint(x: 0, y: -33))
+        skull.addCurve(to: CGPoint(x: 46, y: 5), control1: CGPoint(x: 27, y: -33), control2: CGPoint(x: 46, y: -17))
+        skull.addCurve(to: CGPoint(x: 0, y: 35), control1: CGPoint(x: 46, y: 27), control2: CGPoint(x: 24, y: 35))
+        skull.addCurve(to: CGPoint(x: -46, y: 5), control1: CGPoint(x: -24, y: 35), control2: CGPoint(x: -46, y: 27))
+        skull.addCurve(to: CGPoint(x: 0, y: -33), control1: CGPoint(x: -46, y: -17), control2: CGPoint(x: -27, y: -33))
+        c.fill(skull, with: .color(Palette.fur))
+
+        var inside = c
+        inside.clip(to: skull)
+        for (x, length) in [(CGFloat(-11), CGFloat(11)), (0, 15), (11, 11)] {
+            var s = Path()
+            s.move(to: CGPoint(x: x * 1.1, y: -36))
+            s.addLine(to: CGPoint(x: x, y: -33 + length))
+            inside.stroke(s, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+        }
+        for side in [CGFloat(-1), 1] {
+            for y in [CGFloat(4), 14] {
+                var s = Path()
+                s.move(to: CGPoint(x: side * 48, y: y - 1))
+                s.addLine(to: CGPoint(x: side * 39, y: y))
+                inside.stroke(s, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            }
+        }
+        inside.fill(ellipse(-9, 20, 26, 22), with: .color(Palette.cream))
+        inside.fill(ellipse(9, 20, 26, 22), with: .color(Palette.cream))
+        c.stroke(skull, with: .color(Palette.line), lineWidth: lineWidth)
+
+        face(p, c)
+        if p.goggles > 0 { Props.goggles(faded(c, p.goggles)) }
+    }
+
+    private static func ear(_ side: CGFloat, fold: CGFloat, _ outer: GraphicsContext) {
+        var c = outer
+        c.translateBy(x: side * 26, y: -20)
+        c.scaleBy(x: side, y: 1)
+        c.rotate(by: .degrees(fold))
+        func triangle(_ s: CGFloat, _ dy: CGFloat) -> Path {
+            var e = Path()
+            e.move(to: CGPoint(x: -16 * s, y: -4 * s + dy))
+            e.addQuadCurve(to: CGPoint(x: 9 * s, y: -33 * s + dy), control: CGPoint(x: -4 * s, y: -24 * s + dy))
+            e.addQuadCurve(to: CGPoint(x: 15 * s, y: -31 * s + dy), control: CGPoint(x: 13 * s, y: -36 * s + dy))
+            e.addQuadCurve(to: CGPoint(x: 17 * s, y: 12 * s + dy), control: CGPoint(x: 22 * s, y: -8 * s + dy))
+            e.closeSubpath()
+            return e
+        }
+        shape(triangle(1, 0), Palette.fur, c)
+        c.fill(triangle(0.58, -3), with: .color(Palette.pink.opacity(0.85)))
+    }
+
+    private static func face(_ p: CatPose, _ c: GraphicsContext) {
+        let thin = StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
+        for side in [CGFloat(-1), 1] {
+            c.fill(ellipse(side * 31, 15, 13, 8), with: .color(Palette.pink.opacity(0.45)))
+
+            let x = side * 20 + p.look.x * 3.5, y = 3 + p.look.y * 3
+            if p.eyes > 0.2 {
+                let h = 16 * p.eyes
+                c.fill(ellipse(x, y, 13, h), with: .color(Palette.line))
+                c.fill(ellipse(x + 2 + p.look.x, y - h * 0.2 + p.look.y, 4.6, min(4.6, h * 0.5)), with: .color(.white))
+                c.fill(ellipse(x - 2, y + h * 0.22, 2.2, min(2.2, h * 0.3)), with: .color(.white.opacity(0.8)))
+            } else {
+                let bend = 5 - p.smile * 11
+                var lid = Path()
+                lid.move(to: CGPoint(x: side * 20 - 7, y: 4))
+                lid.addQuadCurve(to: CGPoint(x: side * 20 + 7, y: 4), control: CGPoint(x: side * 20, y: 4 + bend * 1.5))
+                c.stroke(lid, with: .color(Palette.line), style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
+            }
+            for (y0, y1) in [(CGFloat(14), CGFloat(11)), (19, 21)] {
+                var w = Path()
+                w.move(to: CGPoint(x: side * 34, y: y0 + 3))
+                w.addQuadCurve(to: CGPoint(x: side * 57, y: y1), control: CGPoint(x: side * 46, y: y0))
+                c.stroke(w, with: .color(Palette.line.opacity(0.55)), lineWidth: 1.5)
+            }
+        }
+        if p.mouth > 0.05 {
+            shape(ellipse(0, 20 + p.mouth * 5, 8 + p.mouth * 8, p.mouth * 18), Color(red: 0.62, green: 0.22, blue: 0.24), c, line: 2.2)
+            c.fill(ellipse(0, 22 + p.mouth * 9, 4 + p.mouth * 6, p.mouth * 7), with: .color(Palette.pink))
+        } else {
+            var m = Path()
+            m.move(to: CGPoint(x: -7, y: 19))
+            m.addQuadCurve(to: CGPoint(x: 0, y: 17), control: CGPoint(x: -3, y: 24))
+            m.addQuadCurve(to: CGPoint(x: 7, y: 19), control: CGPoint(x: 3, y: 24))
+            c.stroke(m, with: .color(Palette.line), style: thin)
+        }
+        var nose = Path()
+        nose.move(to: CGPoint(x: -4.5, y: 11.5))
+        nose.addQuadCurve(to: CGPoint(x: 4.5, y: 11.5), control: CGPoint(x: 0, y: 9.5))
+        nose.addQuadCurve(to: CGPoint(x: 0, y: 17), control: CGPoint(x: 4, y: 15.5))
+        nose.addQuadCurve(to: CGPoint(x: -4.5, y: 11.5), control: CGPoint(x: -4, y: 15.5))
+        c.fill(nose, with: .color(Color(red: 0.88, green: 0.42, blue: 0.43)))
+    }
+}
