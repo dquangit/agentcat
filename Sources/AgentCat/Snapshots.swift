@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Renders contact sheets of every act, for checking the artwork without watching it live.
 @MainActor
@@ -33,5 +34,49 @@ enum Snapshots {
             try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?
                 .write(to: URL(fileURLWithPath: "\(folder)/sheet\(index + 1).png"))
         }
+    }
+
+    /// Renders the animation at the top of the README: both cats, each in four states.
+    static func writeGIF(to path: String) {
+        // What to show, and where in its routine to start so the best bits fit in one loop
+        let scenes: [(title: String, act: Act, start: Double, coat: Coat)] = [
+            ("Thinking", .mood(.thinking), 4.2, .orange), ("Coding", .mood(.coding), 6.6, .tuxedo),
+            ("Testing", .mood(.testing), 2, .orange), ("Needs you", .mood(.needsYou), 0.3, .tuxedo),
+            ("Reading", .mood(.reading), 2.6, .tuxedo), ("Done", .mood(.done), 0, .orange),
+            ("Sleeping", .mood(.sleeping), 6.4, .tuxedo), ("Bored", .idle(.box), 1.2, .orange),
+        ]
+        let fps = 15.0, frames = Int(6 * fps), scale: CGFloat = 0.95
+        guard let file = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, UTType.gif.identifier as CFString, frames, nil)
+        else { return }
+        CGImageDestinationSetProperties(file, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        for frame in 0..<frames {
+            let t = Double(frame) / fps
+            let sheet = VStack(spacing: 10) {
+                ForEach(0..<2) { row in
+                    HStack(spacing: 10) {
+                        ForEach(0..<4) { column in
+                            let scene = scenes[row * 4 + column]
+                            VStack(spacing: 2) {
+                                Canvas { c, _ in
+                                    c.scaleBy(x: scale, y: scale)
+                                    CatRig.draw(Poses.pose(for: scene.act, at: scene.start + t), coat: scene.coat, at: scene.start + t, in: c)
+                                }
+                                .frame(width: CatPose.canvas.width * scale, height: CatPose.canvas.height * scale)
+                                Text(scene.title)
+                                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                                    .foregroundStyle(Color(red: 0.33, green: 0.20, blue: 0.15))
+                            }
+                            .padding(.vertical, 8)
+                            .background(Color(red: 0.99, green: 0.96, blue: 0.91), in: .rect(cornerRadius: 14))
+                        }
+                    }
+                }
+            }
+            .padding(12)
+            .background(Color(red: 0.93, green: 0.87, blue: 0.79))
+            guard let image = ImageRenderer(content: sheet).cgImage else { return }
+            CGImageDestinationAddImage(file, image, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFUnclampedDelayTime: 1 / fps]] as CFDictionary)
+        }
+        CGImageDestinationFinalize(file)
     }
 }

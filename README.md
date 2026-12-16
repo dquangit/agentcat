@@ -3,6 +3,8 @@
 A small cat that floats above every window on your Mac and acts out what Claude Code and Codex
 are doing.
 
+![An orange tabby and a tuxedo cat thinking, coding, testing, reading, asking for attention, celebrating, sleeping and hiding in a box](assets/agentcat.gif)
+
 | State | When | The cat |
 |---|---|---|
 | Needs you | Permission request, question, or a turn that failed | Waves, hops and pleads under a red "!" |
@@ -60,6 +62,7 @@ running, events are dropped.
 ```sh
 xcrun swift test                                             # unit tests
 xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of every pose; add --tuxedo or --dark
+xcrun swift run AgentCat --gif assets/agentcat.gif           # the animation above
 ```
 
 Use `xcrun swift`, so that Xcode's toolchain is used even if another Swift comes first on your `PATH`.
@@ -77,3 +80,7 @@ scripts/uninstall-hooks.sh   # removes only AgentCat's hooks; backups stay next 
 ```
 
 Then quit the cat and delete `~/Applications/AgentCat.app` and `~/.agentcat`.
+
+## License
+
+[MIT](LICENSE)

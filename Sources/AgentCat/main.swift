@@ -7,6 +7,11 @@ if let flag = CommandLine.arguments.firstIndex(of: "--snapshots"), flag + 1 < Co
     exit(0)
 }
 
+if let flag = CommandLine.arguments.firstIndex(of: "--gif"), flag + 1 < CommandLine.arguments.count {
+    Snapshots.writeGIF(to: CommandLine.arguments[flag + 1])
+    exit(0)
+}
+
 if let id = Bundle.main.bundleIdentifier,
    NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != .current }) {
     exit(0) // one cat is enough
