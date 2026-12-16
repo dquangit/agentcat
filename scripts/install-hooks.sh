@@ -2,7 +2,7 @@
 # Adds AgentCat's hooks to Claude Code and Codex. Safe to run again.
 set -euo pipefail
 source "$(dirname "$0")/hooks-common.sh"
-[[ -x $helper ]] || { echo "Run scripts/build-app.sh first: $helper is missing" >&2; exit 1; }
+[[ -x $helper ]] || { echo "Install the cat first: $helper is missing" >&2; exit 1; }
 
 shared='["SessionStart","UserPromptSubmit","PreToolUse","PostToolUse","PermissionRequest","SubagentStart","SubagentStop","Stop","Interrupt","SessionEnd"]'
 add='strip_agentcat | reduce $events[] as $e (.; .hooks[$e] += [{hooks: [$hook]}])'
