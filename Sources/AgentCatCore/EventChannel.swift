@@ -57,7 +57,12 @@ public enum EventChannel {
 }
 
 public enum ProcessTree {
-    public static func isAlive(_ pid: Int32) -> Bool { kill(pid, 0) == 0 || errno == EPERM }
+    /// False once a process has exited, even if its parent hasn't collected it yet.
+    public static func isAlive(_ pid: Int32) -> Bool {
+        if kill(pid, 0) != 0 { return errno == EPERM }
+        guard let info = info(pid) else { return false }
+        return info.pbi_status != UInt32(SZOMB)
+    }
 
     /// The process that ran the hook, looking past any shell in between.
     public static func agentPID() -> Int32? {

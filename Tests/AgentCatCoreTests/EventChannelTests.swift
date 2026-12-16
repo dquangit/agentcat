@@ -18,3 +18,19 @@ import Testing
         #expect(EventChannel.drain(fd) == sent)
     }
 }
+
+@Suite struct ProcessTreeTests {
+    @Test func exitedButUncollectedProcessIsDead() throws {
+        var child: pid_t = 0
+        let arguments: [UnsafeMutablePointer<CChar>?] = [strdup("/bin/sleep"), strdup("30"), nil]
+        defer { arguments.forEach { free($0) } }
+        #expect(posix_spawn(&child, "/bin/sleep", nil, nil, arguments, nil) == 0)
+        #expect(ProcessTree.isAlive(child))
+        kill(child, SIGKILL)
+        usleep(200_000)
+        #expect(!ProcessTree.isAlive(child)) // a zombie until waitpid
+        waitpid(child, nil, 0)
+        #expect(!ProcessTree.isAlive(child))
+        #expect(ProcessTree.isAlive(getpid()))
+    }
+}

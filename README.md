@@ -1,0 +1,75 @@
+# AgentCat
+
+A small cat that floats above every window on your Mac and acts out what Claude Code and Codex
+are doing.
+
+| State | When | The cat |
+|---|---|---|
+| Needs you | Permission request, question, or a turn that failed | Waves, hops and pleads under a red "!" |
+| Testing | `swift test`, `flutter test`, `pytest`, `npm test`… | Goggles and a bubbling flask |
+| Coding | File edits, builds and other commands | Types, sips coffee, peers at its laptop |
+| Reading | Reading, searching, web pages, `git status`, `rg`… | Glasses and a book |
+| Thinking | Prompt sent, or between tools | Taps its chin, scratches its head, has an idea |
+| Done | Turn finished | Confetti and a little dance |
+| Sleeping | Nothing running | Dreams of fish |
+
+Every 2–5 minutes of sleep it wakes up to stretch, groom, chase a butterfly, play with yarn, look
+around or hide in a box.
+
+With several sessions, the cat shows the most important one: needs you, then the latest working
+session, then done. A badge counts the busy sessions.
+
+## Install
+
+Needs macOS 15 or later, and Xcode.
+
+```sh
+scripts/build-app.sh       # builds, installs to ~/Applications and starts the cat
+scripts/install-hooks.sh   # connects Claude Code and Codex
+```
+
+For Codex, run `/hooks` once and trust the new hooks; Codex skips them until you do.
+
+## Use
+
+- **Drag** to move the cat. **Hover** to see the project and state.
+- **Click** a sleeping cat for a random action. Click a waving cat to dismiss the alert.
+- **Right-click**, or use the paw in the menu bar, for sessions, hide, size, launch at login and quit.
+
+`scripts/demo.sh` plays every animation on a loop.
+
+## How it works
+
+```
+hook → ~/.agentcat/bin/agentcat-hook → ~/.agentcat/cat.sock → AgentCat.app
+```
+
+The helper reads the hook's JSON, works out the activity and sends only that, plus the session id,
+project folder name and process id. Prompts, commands and file contents never leave the helper. It
+prints nothing, never waits and always exits 0, so it can't block an agent. If the app isn't
+running, events are dropped.
+
+- `Sources/AgentCatCore`: event parsing, command classification, session state (tested)
+- `Sources/agentcat-hook`: the helper
+- `Sources/AgentCat`: the window and the cat. Poses are functions of time in `Poses.swift`.
+
+```sh
+xcrun swift test                                             # unit tests
+xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of every pose
+```
+
+Use `xcrun swift`, so that Xcode's toolchain is used even if another Swift comes first on your `PATH`.
+
+## Known limits
+
+- Neither agent reports when you *approve* a permission. After you approve a long command, the cat
+  keeps waving until it finishes or you click the cat.
+- The cat can't appear on the lock screen.
+
+## Uninstall
+
+```sh
+scripts/uninstall-hooks.sh   # removes only AgentCat's hooks; backups stay next to the originals
+```
+
+Then quit the cat and delete `~/Applications/AgentCat.app` and `~/.agentcat`.
