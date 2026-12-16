@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = makeMenu()
         statusItem = item
 
+        controller.coat = defaults.string(forKey: "coat").flatMap(Coat.init) ?? .orange
         showCat()
         restorePosition()
         updateVisibility()
@@ -114,11 +115,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
         add(hidden ? "Show Cat" : "Hide Cat", #selector(toggleHidden))
+        func addSubmenu(_ title: String, _ submenu: NSMenu) {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.submenu = submenu
+            menu.addItem(item)
+        }
+        let coats = NSMenu()
+        for option in Coat.allCases { add(option.rawValue, #selector(pickCoat), on: option == controller.coat, to: coats, value: option.rawValue) }
+        addSubmenu("Cat", coats)
         let sizes = NSMenu()
         for option in Size.allCases { add(option.rawValue, #selector(pickSize), on: option == size, to: sizes, value: option.rawValue) }
-        let sizeItem = NSMenuItem(title: "Size", action: nil, keyEquivalent: "")
-        sizeItem.submenu = sizes
-        menu.addItem(sizeItem)
+        addSubmenu("Size", sizes)
         add("Launch at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
         add("Quit AgentCat", #selector(quit))
@@ -126,6 +133,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleHidden() { hidden.toggle(); updateVisibility() }
     @objc private func quit() { NSApp.terminate(nil) }
+
+    @objc private func pickCoat(_ item: NSMenuItem) {
+        guard let choice = (item.representedObject as? String).flatMap(Coat.init) else { return }
+        controller.coat = choice
+        defaults.set(choice.rawValue, forKey: "coat")
+    }
 
     @objc private func pickSize(_ item: NSMenuItem) {
         guard let choice = (item.representedObject as? String).flatMap(Size.init) else { return }

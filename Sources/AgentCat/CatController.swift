@@ -8,6 +8,7 @@ final class CatController {
     let animator = CatAnimator()
     private(set) var display = Display(mood: .sleeping, session: nil, activeCount: 0)
     var hovering = false
+    var coat = Coat.orange
     /// True while the cat can't be seen, so nothing needs drawing.
     var paused = false
 

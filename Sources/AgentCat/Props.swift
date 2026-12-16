@@ -204,7 +204,7 @@ enum Props {
 
     // MARK: Reading
 
-    static func book(_ p: CatPose, _ c: GraphicsContext) {
+    static func book(_ p: CatPose, _ coat: Coat, _ c: GraphicsContext) {
         func leaf(_ tip: CGFloat, _ rise: CGFloat, _ color: Color, line: CGFloat = CatRig.lineWidth) {
             var path = Path()
             path.move(to: CGPoint(x: 100, y: 147 - rise))
@@ -225,7 +225,7 @@ enum Props {
         var fin = Path()
         fin.move(to: CGPoint(x: 79, y: 157)); fin.addLine(to: CGPoint(x: 86, y: 152)); fin.addLine(to: CGPoint(x: 86, y: 162))
         c.fill(fin, with: .color(.white.opacity(0.85)))
-        for paw in [p.pawL, p.pawR] { CatRig.shape(CatRig.ellipse(paw.x, paw.y, 15, 14), Palette.cream, c, line: 2.6) }
+        for paw in [p.pawL, p.pawR] { CatRig.shape(CatRig.ellipse(paw.x, paw.y, 15, 14), coat.light, c, line: 2.6) }
     }
 
     /// Drawn in head space.
@@ -243,7 +243,7 @@ enum Props {
 
     // MARK: Coffee, smoke and celebration
 
-    static func mug(_ p: CatPose, _ t: Double, _ outer: GraphicsContext) {
+    static func mug(_ p: CatPose, _ coat: Coat, _ t: Double, _ outer: GraphicsContext) {
         var c = outer
         c.translateBy(x: p.pawR.x - 13, y: p.pawR.y - 4)
         c.rotate(by: .degrees(p.mugTilt))
@@ -258,7 +258,7 @@ enum Props {
         c.stroke(CatRig.ellipse(12, 0, 12, 12), with: .color(Palette.line), lineWidth: 6)
         c.stroke(CatRig.ellipse(12, 0, 12, 12), with: .color(Color(red: 0.32, green: 0.68, blue: 0.70)), lineWidth: 2)
         CatRig.shape(Path(roundedRect: CGRect(x: -11, y: -12, width: 22, height: 24), cornerRadius: 5), Color(red: 0.40, green: 0.76, blue: 0.77), c, line: 2.6)
-        c.fill(CatRig.ellipse(13, 2, 13, 13), with: .color(Palette.cream))
+        c.fill(CatRig.ellipse(13, 2, 13, 13), with: .color(coat.light))
         c.stroke(CatRig.ellipse(13, 2, 13, 13), with: .color(Palette.line), lineWidth: 2.2)
     }
 
@@ -332,7 +332,7 @@ enum Props {
         CatRig.shape(Path(CGRect(x: 46, y: 122, width: 108, height: 40)), Color(red: 0.55, green: 0.39, blue: 0.25), c)
     }
 
-    static func boxFront(_ p: CatPose, _ c: GraphicsContext) {
+    static func boxFront(_ p: CatPose, _ coat: Coat, _ c: GraphicsContext) {
         CatRig.shape(Path(roundedRect: CGRect(x: 42, y: 130, width: 116, height: 49), cornerRadius: 2), cardboard, c)
         c.fill(Path(CGRect(x: 91, y: 131.5, width: 18, height: 19)), with: .color(Color(red: 0.91, green: 0.78, blue: 0.58)))
         for side in [CGFloat(-1), 1] { // open flaps
@@ -346,6 +346,6 @@ enum Props {
         }
         // Paws hooked over the rim whenever the cat is looking out
         let grip = CatRig.faded(c, min(1, max(0, (p.lift + 60) / 18)))
-        for x in [CGFloat(70), 130] { CatRig.shape(CatRig.ellipse(x, 131, 18, 15), Palette.cream, grip, line: 2.6) }
+        for x in [CGFloat(70), 130] { CatRig.shape(CatRig.ellipse(x, 131, 18, 15), coat.light, grip, line: 2.6) }
     }
 }

@@ -67,6 +67,11 @@ final class CatHostingView: NSHostingView<CatView> {
         dragged ? onDragEnd() : onClick()
     }
 
+    /// NSHostingView only offers SwiftUI context menus, so open ours directly.
+    override func rightMouseDown(with event: NSEvent) {
+        if let menu { NSMenu.popUpContextMenu(menu, with: event, for: self) }
+    }
+
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.filter { $0.owner === self && $0.userInfo?["cat"] != nil }.forEach(removeTrackingArea)

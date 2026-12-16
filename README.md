@@ -35,6 +35,8 @@ For Codex, run `/hooks` once and trust the new hooks; Codex skips them until you
 - **Drag** to move the cat. **Hover** to see the project and state.
 - **Click** a sleeping cat for a random action. Click a waving cat to dismiss the alert.
 - **Right-click**, or use the paw in the menu bar, for sessions, hide, size, launch at login and quit.
+- **Cat** in that menu switches between the orange tabby and the tuxedo. New coats go in
+  `Sources/AgentCat/Coat.swift`.
 
 `scripts/demo.sh` plays every animation on a loop.
 
@@ -55,7 +57,7 @@ running, events are dropped.
 
 ```sh
 xcrun swift test                                             # unit tests
-xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of every pose
+xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of every pose; add --tuxedo or --dark
 ```
 
 Use `xcrun swift`, so that Xcode's toolchain is used even if another Swift comes first on your `PATH`.

@@ -10,17 +10,17 @@ struct CatView: View {
     let scale: CGFloat
 
     var body: some View {
-        let animator = controller.animator
+        let animator = controller.animator, coat = controller.coat
         VStack(spacing: 0) {
             TimelineView(.animation(minimumInterval: animator.frameInterval, paused: controller.paused)) { timeline in
                 Canvas { context, _ in
                     context.scaleBy(x: scale, y: scale)
-                    CatRig.draw(animator.pose(at: timeline.date), at: animator.clock(at: timeline.date), in: context)
+                    CatRig.draw(animator.pose(at: timeline.date), coat: coat, at: animator.clock(at: timeline.date), in: context)
                 }
             }
             .frame(width: CatPose.canvas.width * scale, height: CatPose.canvas.height * scale)
             .overlay(alignment: .topLeading) { badge }
-            label.frame(height: Self.labelHeight)
+            Color.clear.frame(height: Self.labelHeight).overlay { label } // always takes its space, so the cat stays put
         }
         .accessibilityElement()
         .accessibilityLabel("Agent cat: \(text)")
