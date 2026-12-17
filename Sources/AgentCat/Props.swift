@@ -201,8 +201,8 @@ enum Props {
         text("!", size: 34, .white, halo: 0, at: CGPoint(x: 0, y: -30.5), c)
     }
 
-    static func question(_ t: Double, _ c: GraphicsContext) {
-        text("?", size: 34, Color(red: 0.36, green: 0.45, blue: 0.78), halo: 5, at: CGPoint(x: 166, y: 34 + CGFloat(sin(t * 4)) * 3), c)
+    static func question(_ at: CGPoint, _ t: Double, _ c: GraphicsContext) {
+        text("?", size: 34, Color(red: 0.36, green: 0.45, blue: 0.78), halo: 5, at: CGPoint(x: at.x, y: at.y + CGFloat(sin(t * 4)) * 3), c)
     }
 
     // MARK: Reading
@@ -350,5 +350,79 @@ enum Props {
         // Paws hooked over the rim whenever the cat is looking out
         let grip = CatRig.faded(c, min(1, max(0, (p.lift + 60) / 18)))
         for x in [CGFloat(70), 130] { CatRig.shape(CatRig.ellipse(x, 131, 18, 15), coat.light, grip, line: 2.6) }
+    }
+
+    // MARK: Snacks and the great outdoors
+
+    /// A food bowl in front of the cat. The heap of kibble shrinks as `food` goes down.
+    static func bowl(_ p: CatPose, _ c: GraphicsContext) {
+        let kibble = [Color(red: 0.72, green: 0.45, blue: 0.22), Color(red: 0.58, green: 0.34, blue: 0.16), Color(red: 0.80, green: 0.55, blue: 0.30)]
+        let heap = 4 + 13 * p.food
+        CatRig.shape(CatRig.ellipse(100, 157, 74, heap * 2 + 4), kibble[0], c, line: 2.4)
+        for i in 0..<9 { // the pieces on top
+            let x = 72 + CGFloat(i) * 7, y = 157 - heap * 0.75 * CGFloat(sin(Double(i + 1) / 10 * .pi)) + CGFloat(i % 2) * 3
+            c.fill(CatRig.ellipse(x, y, 8, 6), with: .color(kibble[i % 3]))
+        }
+        var body = Path()
+        body.move(to: CGPoint(x: 58, y: 155))
+        body.addLine(to: CGPoint(x: 142, y: 155))
+        body.addQuadCurve(to: CGPoint(x: 132, y: 179), control: CGPoint(x: 141, y: 176))
+        body.addLine(to: CGPoint(x: 68, y: 179))
+        body.addQuadCurve(to: CGPoint(x: 58, y: 155), control: CGPoint(x: 59, y: 176))
+        body.closeSubpath()
+        CatRig.shape(body, Color(red: 0.36, green: 0.62, blue: 0.86), c)
+        c.fill(Path(roundedRect: CGRect(x: 60, y: 155, width: 80, height: 6), cornerRadius: 3), with: .color(Color(red: 0.56, green: 0.78, blue: 0.95)))
+        // A fish on the front, like the one on the book
+        var fish = c
+        fish.translateBy(x: 100, y: 169)
+        fish.fill(CatRig.ellipse(-2, 0, 15, 8), with: .color(.white))
+        var fin = Path()
+        fin.move(to: CGPoint(x: 4, y: 0))
+        fin.addLine(to: CGPoint(x: 11, y: -5))
+        fin.addLine(to: CGPoint(x: 11, y: 5))
+        fin.closeSubpath()
+        fish.fill(fin, with: .color(.white))
+    }
+
+    /// A ladybug that crawls along the ground, or flies when `bugWings` is up.
+    static func bug(_ p: CatPose, _ t: Double, _ outer: GraphicsContext) {
+        var c = outer
+        c.translateBy(x: p.bugAt.x, y: p.bugAt.y)
+        if p.bugWings > 0 {
+            let flap = 0.4 + 0.6 * CGFloat(abs(sin(t * 26)))
+            for side in [CGFloat(-1), 1] {
+                CatRig.shape(CatRig.ellipse(side * 8 * flap, -7, 9 * flap, 13), .white.opacity(0.75), CatRig.faded(c, p.bugWings), line: 1.4)
+            }
+        }
+        c.fill(CatRig.ellipse(-6, 0, 6, 6), with: .color(Palette.line)) // head
+        CatRig.shape(CatRig.ellipse(1, 0, 13, 10), Color(red: 0.88, green: 0.20, blue: 0.20), c, line: 1.8)
+        c.stroke(Path { $0.move(to: CGPoint(x: 1, y: -5)); $0.addLine(to: CGPoint(x: 1, y: 5)) }, with: .color(Palette.line), lineWidth: 1.2)
+        for (x, y) in [(CGFloat(-2), CGFloat(-2)), (4, -2), (-1, 2.5), (4, 2.5)] {
+            c.fill(CatRig.ellipse(x, y, 2.6, 2.6), with: .color(Palette.line))
+        }
+    }
+
+    /// A small tree on the right, for climbing.
+    static func tree(_ t: Double, _ c: GraphicsContext) {
+        var trunk = Path()
+        trunk.move(to: CGPoint(x: 176, y: 179))
+        trunk.addLine(to: CGPoint(x: 180, y: 50))
+        trunk.addLine(to: CGPoint(x: 194, y: 50))
+        trunk.addLine(to: CGPoint(x: 199, y: 179))
+        trunk.closeSubpath()
+        CatRig.shape(trunk, Color(red: 0.62, green: 0.43, blue: 0.28), c)
+        for y in [CGFloat(80), 112, 146] { // bark
+            c.stroke(Path { $0.move(to: CGPoint(x: 183, y: y)); $0.addQuadCurve(to: CGPoint(x: 191, y: y + 6), control: CGPoint(x: 189, y: y)) },
+                     with: .color(Palette.line.opacity(0.55)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+        }
+        let sway = CGFloat(sin(t * 1.3)) * 1.5
+        var leaves = Path()
+        for (x, y, r) in [(CGFloat(172), CGFloat(40), CGFloat(22)), (196, 36, 22), (186, 20, 20), (165, 22, 16), (205, 18, 14)] {
+            leaves.addEllipse(in: CGRect(x: x - r + sway, y: y - r, width: r * 2, height: r * 2))
+        }
+        c.stroke(leaves, with: .color(Palette.line), lineWidth: CatRig.lineWidth * 2) // outer edge only
+        c.fill(leaves, with: .color(Color(red: 0.45, green: 0.72, blue: 0.38)))
+        c.fill(CatRig.ellipse(176 + sway, 30, 12, 8), with: .color(Color(red: 0.62, green: 0.84, blue: 0.52)))
+        c.fill(CatRig.ellipse(198 + sway, 26, 10, 7), with: .color(Color(red: 0.62, green: 0.84, blue: 0.52)))
     }
 }

@@ -1,16 +1,21 @@
 import Foundation
 
 public enum IdleAction: String, Sendable, CaseIterable {
-    case stretch, groom, butterfly, yarn, lookAround, box
+    case stretch, groom, butterfly, yarn, lookAround, box, eat, bug, climb, zoomies, lieDown
 
     public var duration: TimeInterval {
         switch self {
-        case .stretch: 5
+        case .stretch: 8.4
         case .groom: 7
         case .butterfly: 9
         case .yarn: 8
         case .lookAround: 5
         case .box: 8.5
+        case .eat: 8
+        case .bug: 9
+        case .climb: 10
+        case .zoomies: 7
+        case .lieDown: 9
         }
     }
 }

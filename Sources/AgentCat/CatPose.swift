@@ -27,6 +27,7 @@ struct CatPose {
     // Arms
     var shoulderL = CGPoint(x: 80, y: 128), shoulderR = CGPoint(x: 120, y: 128)
     var pawL = CGPoint(x: 86, y: 171), pawR = CGPoint(x: 114, y: 171)
+    var armsBehind: CGFloat = 0 // above 0.5, the arms go behind the head
 
     // Tail, as a cubic curve
     var tail0 = CGPoint(x: 130, y: 166), tail1 = CGPoint(x: 168, y: 176)
@@ -43,6 +44,10 @@ struct CatPose {
     var confetti: CGFloat = 0, confettiAge: CGFloat = 0
     var yarn: CGFloat = 0, yarnAt = CGPoint(x: 160, y: 166)
     var butterfly: CGFloat = 0, butterflyAt = CGPoint(x: 190, y: 30)
+    var bowl: CGFloat = 0, food: CGFloat = 1
+    var bug: CGFloat = 0, bugAt = CGPoint(x: 210, y: 173), bugWings: CGFloat = 0
+    var tree: CGFloat = 0
+    var questionAt = CGPoint(x: 166, y: 34)
 
     static func mix(_ a: CatPose, _ b: CatPose, _ t: CGFloat) -> CatPose {
         if t >= 1 { return b }
@@ -52,9 +57,10 @@ struct CatPose {
         for k in [\CatPose.bodyX, \.bodyBottom, \.bodyW, \.bodyH, \.taper, \.belly, \.feet, \.headTilt, \.earL, \.earR,
                   \.lift, \.stretch, \.lean, \.shift, \.eyes, \.smile, \.mouth, \.tongue, \.tailFront, \.laptop, \.flask,
                   \.goggles, \.glasses, \.book, \.mug, \.box, \.thought, \.bulb, \.dream, \.zzz, \.alert, \.question,
-                  \.flaskTilt, \.mugTilt, \.page, \.puff, \.puffAge, \.confetti, \.confettiAge, \.yarn, \.butterfly] { num(k) }
+                  \.flaskTilt, \.mugTilt, \.page, \.puff, \.puffAge, \.confetti, \.confettiAge, \.yarn, \.butterfly,
+                  \.bowl, \.food, \.bug, \.bugWings, \.tree, \.armsBehind] { num(k) }
         for k in [\CatPose.head, \.look, \.shoulderL, \.shoulderR, \.pawL, \.pawR, \.tail0, \.tail1, \.tail2, \.tail3,
-                  \.yarnAt, \.butterflyAt] { point(k) }
+                  \.yarnAt, \.butterflyAt, \.bugAt, \.questionAt] { point(k) }
         return r
     }
 }

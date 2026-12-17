@@ -13,6 +13,7 @@ enum CatRig {
         shadow(p, c)
         if p.confetti > 0 { Props.confetti(p.confettiAge, faded(c, p.confetti)) } // bursts from behind the cat
         if p.box > 0 { Props.boxBack(faded(c, p.box)) }
+        if p.tree > 0 { faded(c, p.tree).drawLayer { Props.tree(t, $0) } } // fades as one shape
 
         var cat = c
         if p.box > 0 { cat.clip(to: Path(CGRect(x: -50, y: -50, width: 320, height: CatPose.ground + 49))) }
@@ -23,10 +24,13 @@ enum CatRig {
         tail(p, coat, opacity: 1 - p.tailFront, cat)
         body(p, coat, cat)
         tail(p, coat, opacity: p.tailFront, cat)
+        if p.armsBehind > 0.5 { arms(p, coat, cat) }
         head(p, coat, cat)
-        arms(p, coat, cat)
+        if p.armsBehind <= 0.5 { arms(p, coat, cat) }
         if p.mug > 0 { Props.mug(p, coat, t, faded(cat, p.mug)) }
 
+        if p.bowl > 0 { faded(c, p.bowl).drawLayer { Props.bowl(p, $0) } }
+        if p.bug > 0 { Props.bug(p, t, faded(c, p.bug)) }
         if p.laptop > 0 { Props.laptop(t, faded(c, p.laptop)) }
         if p.book > 0 { Props.book(p, coat, faded(c, p.book)) }
         if p.box > 0 { Props.boxFront(p, coat, faded(c, p.box)) }
@@ -38,7 +42,7 @@ enum CatRig {
         if p.dream > 0 { Props.dream(t, faded(c, p.dream)) }
         if p.zzz > 0 { Props.zzz(t, faded(c, p.zzz)) }
         if p.alert > 0 { Props.alert(t, faded(c, p.alert)) }
-        if p.question > 0 { Props.question(t, faded(c, p.question)) }
+        if p.question > 0 { Props.question(p.questionAt, t, faded(c, p.question)) }
         if p.puff > 0 { Props.puff(p.puffAge, faded(c, p.puff)) }
     }
 

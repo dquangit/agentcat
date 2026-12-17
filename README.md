@@ -17,8 +17,9 @@ are doing.
 | Done | Turn finished | Confetti and a little dance |
 | Sleeping | Nothing running | Dreams of fish |
 
-Every 2–5 minutes of sleep it wakes up to stretch, groom, chase a butterfly, play with yarn, look
-around or hide in a box.
+Every 2–5 minutes of sleep it wakes up to do something: stretch, groom, eat, catch a bug, chase a
+butterfly, play with yarn, climb a tree (and get stuck), run around, roll over, look around or hide
+in a box.
 
 With several sessions, the cat shows the most important one: needs you, then the latest working
 session, then done. A badge counts the busy sessions.
