@@ -103,3 +103,9 @@ Then quit the cat and delete `~/Applications/AgentCat.app` and `~/.agentcat`.
 ## License
 
 [MIT](LICENSE)
+
+## The real cats
+
+They were watching me long before AgentCat was watching any agents.
+
+<img src="assets/real-cats.jpg" alt="Two cats sitting on a desk and staring at the camera: a calico on the left and a tuxedo on the right" width="420">
