@@ -23,12 +23,20 @@ enum CatRig {
         cat.scaleBy(x: facing / p.stretch, y: p.stretch)
         cat.translateBy(x: -p.bodyX, y: -CatPose.ground)
         tail(p, coat, opacity: 1 - p.tailFront, cat)
-        if p.legs > 0.5 { legs(p, coat, cat) } // appear at once: half-faded legs look ghostly
+        // On all fours, side on: the far front and back legs go behind the body, a little in shadow,
+        // and the near ones in front. Legs appear at once: half-faded legs look ghostly.
+        let fours = p.legs > 0.5
+        if fours {
+            limb(from: p.shoulderR, to: p.pawR, out: -5, coat, cat, shade: farShade)
+            limb(from: p.hipL, to: p.footL, out: 4, coat, cat, shade: farShade)
+        }
         body(p, coat, cat)
         tail(p, coat, opacity: p.tailFront, cat)
-        if p.armsBehind > 0.5 { arms(p, coat, cat) }
+        if fours { limb(from: p.hipR, to: p.footR, out: 4, coat, cat) }
+        if p.armsBehind > 0.5, !fours { arms(p, coat, cat) }
         head(p, coat, cat)
-        if p.armsBehind <= 0.5 { arms(p, coat, cat) }
+        if fours { limb(from: p.shoulderL, to: p.pawL, out: -5, coat, cat) }
+        else if p.armsBehind <= 0.5 { arms(p, coat, cat) }
         if p.mug > 0 { Props.mug(p, coat, t, faded(cat, p.mug)) }
 
         if p.bowl > 0 { faded(c, p.bowl).drawLayer { Props.bowl(p, $0) } }
@@ -132,20 +140,20 @@ enum CatRig {
         }
     }
 
-    /// Back legs, drawn behind the body so it covers where they join.
-    private static func legs(_ p: CatPose, _ coat: Coat, _ c: GraphicsContext) {
-        for (hip, foot) in [(p.hipL, p.footL), (p.hipR, p.footR)] { limb(from: hip, to: foot, out: 4, coat, c) }
-    }
+    /// How much darker a leg on the far side of the body is.
+    private static let farShade = 0.14
 
-    private static func limb(from top: CGPoint, to paw: CGPoint, out: CGFloat, _ coat: Coat, _ c: GraphicsContext) {
+    private static func limb(from top: CGPoint, to paw: CGPoint, out: CGFloat, _ coat: Coat, _ c: GraphicsContext,
+                             shade: Double = 0) {
+        let fur = coat.fur.mix(with: .black, by: shade), light = coat.light.mix(with: .black, by: shade)
         var path = Path()
         path.move(to: top)
         path.addQuadCurve(to: paw, control: CGPoint(x: (top.x + paw.x) / 2 + out, y: (top.y + paw.y) / 2 + 4))
         c.stroke(path, with: .color(coat.line), style: StrokeStyle(lineWidth: 16 + lineWidth, lineCap: .round))
-        c.stroke(path, with: .color(coat.fur), style: StrokeStyle(lineWidth: 13, lineCap: .round))
+        c.stroke(path, with: .color(fur), style: StrokeStyle(lineWidth: 13, lineCap: .round))
         // Hide the outline where the limb meets the body
-        c.fill(ellipse(top.x, top.y - 1, 17, 17), with: .color(coat.fur))
-        c.fill(ellipse(paw.x, paw.y, 14, 13.5), with: .color(coat.light))
+        c.fill(ellipse(top.x, top.y - 1, 17, 17), with: .color(fur))
+        c.fill(ellipse(paw.x, paw.y, 14, 13.5), with: .color(light))
     }
 
     // MARK: Head (drawn around its own centre)

@@ -24,7 +24,8 @@ enum Poses {
         case .mood(.sleeping): Breath.night.map { Beat(length: Breath.length, pose: $0.pose) }
         case .mood(.thinking): [Beat(length: 3.4, pose: chinTap), Beat(length: 2.8, pose: ponder), Beat(length: 2.2, pose: scratchHead), Beat(length: 2, pose: eureka)]
         case .mood(.coding): [Beat(length: 3.6, pose: typing), Beat(length: 2.4, pose: frenzy), Beat(length: 2.6, pose: typing), Beat(length: 3, pose: coffee), Beat(length: 2.2, pose: peer)]
-        case .mood(.testing): [Beat(length: 3, pose: observe), Beat(length: 2.6, pose: swirl), Beat(length: 2.4, pose: bang)]
+        case .mood(.testing): [Beat(length: 3, pose: observe), Beat(length: 2.6, pose: swirl), Beat(length: 2.4, pose: bang),
+                               Beat(length: 9, pose: bugHunt)]
         case .mood(.reading): [Beat(length: 4.2, pose: scan), Beat(length: 1.1, pose: turnPage), Beat(length: 3, pose: scan), Beat(length: 1.8, pose: nod), Beat(length: 1.1, pose: turnPage)]
         case .mood(.needsYou): [Beat(length: 2.6, pose: waveHello), Beat(length: 1.8, pose: hopForAttention), Beat(length: 2, pose: plead)]
         case .mood(.done): [Beat(length: 2.2, pose: cheer), Beat(length: 3.8, pose: dance)]
@@ -36,7 +37,6 @@ enum Poses {
         case .idle(.lookAround): [Beat(length: 5, pose: lookingAround)]
         case .idle(.box): [Beat(length: 8.5, pose: boxing)]
         case .idle(.eat): [Beat(length: IdleAction.eat.duration, pose: eating)]
-        case .idle(.bug): [Beat(length: IdleAction.bug.duration, pose: huntingBug)]
         case .idle(.climb): [Beat(length: IdleAction.climb.duration, pose: climbing)]
         case .idle(.zoomies): [Beat(length: IdleAction.zoomies.duration, pose: zooming)]
         case .idle(.lieDown): [Beat(length: IdleAction.lieDown.duration, pose: lyingDown)]
@@ -707,6 +707,13 @@ enum Poses {
         p.footL = mix(p.footL, CGPoint(x: 166, y: 166), air)
         p.footR = mix(p.footR, CGPoint(x: 178, y: 162), air)
         p.tail2.y -= air * 10
+    }
+
+    /// Testing: hunting bugs, goggles on.
+    static func bugHunt(_ t: Double) -> CatPose {
+        var p = huntingBug(t)
+        p.goggles = 1
+        return p
     }
 
     /// The ladybug comes in from the left. The cat gets up, stalks it, pounces, peeks, and it flies off.

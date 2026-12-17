@@ -222,7 +222,6 @@ extension Act {
         case .idle(.lookAround): "Look around"
         case .idle(.box): "Hide in a box"
         case .idle(.eat): "Eat"
-        case .idle(.bug): "Catch a bug"
         case .idle(.climb): "Climb a tree"
         case .idle(.zoomies): "Run around"
         case .idle(.lieDown): "Lie down"
