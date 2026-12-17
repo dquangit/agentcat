@@ -9,6 +9,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var scale: CGFloat { switch self { case .small: 0.6; case .medium: 0.85; case .large: 1.15 } }
     }
 
+    /// Debug builds, and the app started with `--dev`, get a Preview menu for playing any act by hand.
+    static let devMode: Bool = {
+        #if DEBUG
+        true
+        #else
+        CommandLine.arguments.contains("--dev")
+        #endif
+    }()
+
     private let controller = CatController()
     private let panel = CatPanel()
     private let defaults = UserDefaults.standard
@@ -121,12 +130,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             add("\(session.project.isEmpty ? agent : "\(session.project) (\(agent))") — \(session.mood.label)", nil)
         }
         menu.addItem(.separator())
-        add(hidden ? "Show Cat" : "Hide Cat", #selector(toggleHidden))
         func addSubmenu(_ title: String, _ submenu: NSMenu) {
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             item.submenu = submenu
             menu.addItem(item)
         }
+        if Self.devMode {
+            let previews = NSMenu()
+            add("Live", #selector(pickPreview), on: controller.preview == nil, to: previews)
+            for (index, (_, act)) in Act.all.enumerated() {
+                if index == 0 { previews.addItem(.sectionHeader(title: "Agent states")) }
+                if index == Mood.allCases.count + 1 { previews.addItem(.sectionHeader(title: "Idle actions")) }
+                add(act.title, #selector(pickPreview), on: controller.preview == act, to: previews, value: index)
+            }
+            addSubmenu("Preview", previews)
+            menu.addItem(.separator())
+        }
+        add(hidden ? "Show Cat" : "Hide Cat", #selector(toggleHidden))
         let coats = NSMenu()
         for option in Coat.allCases { add(option.rawValue, #selector(pickCoat), on: option == controller.look.coat, to: coats, value: option.rawValue) }
         addSubmenu("Cat", coats)
@@ -136,6 +156,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Launch at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
         add("Quit AgentCat", #selector(quit))
+    }
+
+    @objc private func pickPreview(_ item: NSMenuItem) {
+        controller.showPreview((item.representedObject as? Int).map { Act.all[$0].1 })
     }
 
     @objc private func toggleHidden() { hidden.toggle(); updateVisibility() }
@@ -182,6 +206,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 
 extension Act {
+    /// Every act: the agent states and grumpy first, then the idle actions.
     static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + [("grumpy", Act.grumpy)]
         + IdleAction.allCases.map { ($0.rawValue, Act.idle($0)) }
+
+    var title: String {
+        switch self {
+        case .mood(.sleeping): "Sleeping"
+        case .mood(let mood): mood.label
+        case .grumpy: "Grumpy"
+        case .idle(.stretch): "Stretch"
+        case .idle(.groom): "Groom"
+        case .idle(.butterfly): "Chase a butterfly"
+        case .idle(.yarn): "Play with yarn"
+        case .idle(.lookAround): "Look around"
+        case .idle(.box): "Hide in a box"
+        case .idle(.eat): "Eat"
+        case .idle(.bug): "Catch a bug"
+        case .idle(.climb): "Climb a tree"
+        case .idle(.zoomies): "Run around"
+        case .idle(.lieDown): "Lie down"
+        }
+    }
 }

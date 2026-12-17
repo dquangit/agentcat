@@ -22,8 +22,8 @@ final class CatAnimator {
     var still = false { didSet { if still { wake() } } }
     @ObservationIgnored private var previous = Poses.pose(for: .mood(.sleeping), at: 0)
 
-    func play(_ next: Act, at now: Date = .now) {
-        guard next != act else { return }
+    func play(_ next: Act, at now: Date = .now, restart: Bool = false) {
+        guard restart || next != act else { return }
         previous = pose(at: now)
         startedAt = now
         offset = Poses.randomStart(for: next)

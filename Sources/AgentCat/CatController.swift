@@ -15,6 +15,15 @@ final class CatController {
     }
     /// True while the cat can't be seen, so nothing needs drawing.
     var paused = false
+    /// In dev mode, an act picked from the menu plays in place of what the agents are doing.
+    private(set) var preview: Act?
+
+    /// Plays `act` until it is cleared with nil. Picking the same act again starts it over.
+    func showPreview(_ act: Act?) {
+        preview = act
+        if let act { animator.play(act, restart: true) }
+        refresh()
+    }
 
     @ObservationIgnored private var store = SessionStore()
     @ObservationIgnored private var hold = MoodHold()
@@ -95,7 +104,9 @@ final class CatController {
     }
 
     func click() {
-        if display.mood == .needsYou {
+        if preview != nil {
+            animator.poke()
+        } else if display.mood == .needsYou {
             store.dismissAttention()
         } else if display.mood == .sleeping, !animator.still {
             begin(scheduler.pick(), at: .now)
@@ -116,6 +127,12 @@ final class CatController {
         var next = store.display(at: now)
         next.mood = hold.update(next.mood, at: now)
         if next != display { display = next }
+
+        if let preview {
+            idle = nil
+            animator.play(preview, at: now)
+            return scheduleNextRefresh(resting: false)
+        }
 
         let asleep = next.mood == .sleeping
         if !asleep || now >= idle?.until ?? .distantFuture { idle = nil }

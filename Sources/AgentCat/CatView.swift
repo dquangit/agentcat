@@ -36,6 +36,7 @@ struct CatView: View {
     }
 
     private var text: String {
+        if let preview = controller.preview { return "Preview · \(preview.title)" }
         guard let session = controller.display.session else { return controller.display.mood.label }
         return session.project.isEmpty ? controller.display.mood.label : "\(session.project) · \(controller.display.mood.label)"
     }

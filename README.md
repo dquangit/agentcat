@@ -85,6 +85,11 @@ xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of
 xcrun swift run AgentCat --gif assets/agentcat.gif           # the animation above
 ```
 
+A debug build (`xcrun swift run AgentCat`), or the app started with `--dev`, adds **Preview** to
+the cat's menu: pick any state or idle action to play it, and **Live** to follow the agents
+again. Give a dev cat its own socket, `AGENTCAT_SOCKET=/tmp/dev.sock xcrun swift run AgentCat`,
+or it takes the agents' events away from your installed cat.
+
 Use `xcrun swift`, so that Xcode's toolchain is used even if another Swift comes first on your `PATH`.
 
 ## Known limits
