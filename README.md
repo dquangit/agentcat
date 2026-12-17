@@ -9,7 +9,7 @@ are doing.
 
 | State | When | The cat |
 |---|---|---|
-| Needs you | Permission request, question, or a turn that failed | Waves, hops and pleads under a red "!" |
+| Needs you | Permission request, question, or a turn that failed | Waves, hops and pleads under a red "!". Left waiting a minute, it gets grumpy: arms crossed, frowning, tapping a paw |
 | Testing | `swift test`, `flutter test`, `pytest`, `npm test`… | Goggles and a bubbling flask |
 | Coding | File edits, builds and other commands | Types, sips coffee, peers at its laptop |
 | Reading | Reading, searching, web pages, `git status`, `rg`… | Glasses and a book |
@@ -18,8 +18,8 @@ are doing.
 | Sleeping | Nothing running | Dreams of fish |
 
 Every 2–5 minutes of sleep it wakes up to do something: stretch, groom, eat, catch a bug, chase a
-butterfly, play with yarn, climb a tree (and get stuck), run around, roll over, look around or hide
-in a box.
+butterfly, play with yarn, climb a tree (and get stuck), run around, stretch out on the floor, look
+around or hide in a box.
 
 With several sessions, the cat shows the most important one: needs you, then the latest working
 session, then done. A badge counts the busy sessions.

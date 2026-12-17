@@ -182,5 +182,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 
 extension Act {
-    static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + IdleAction.allCases.map { ($0.rawValue, Act.idle($0)) }
+    static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + [("grumpy", Act.grumpy)]
+        + IdleAction.allCases.map { ($0.rawValue, Act.idle($0)) }
 }

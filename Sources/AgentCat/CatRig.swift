@@ -45,6 +45,7 @@ enum CatRig {
         if p.zzz > 0 { Props.zzz(t, faded(c, p.zzz)) }
         if p.alert > 0 { Props.alert(t, faded(c, p.alert)) }
         if p.question > 0 { Props.question(p.questionAt, t, faded(c, p.question)) }
+        if p.vein > 0 { Props.vein(t, faded(c, p.vein)) }
         if p.puff > 0 { Props.puff(p.puffAge, faded(c, p.puff)) }
     }
 
@@ -247,7 +248,20 @@ enum CatRig {
                 c.stroke(w, with: .color(coat.whisker), lineWidth: 1.5)
             }
         }
-        if p.mouth > 0.05 {
+        if p.brows > 0.05 { // slanting down to the middle: cross
+            for side in [CGFloat(-1), 1] {
+                var brow = Path()
+                brow.move(to: CGPoint(x: side * 30, y: -12 - 3 * p.brows))
+                brow.addLine(to: CGPoint(x: side * 10, y: -9 + 3 * p.brows))
+                faded(c, p.brows).stroke(brow, with: .color(coat.lid), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+            }
+        }
+        if p.frown > 0.5, p.mouth <= 0.05 { // a downturned mouth
+            var m = Path()
+            m.move(to: CGPoint(x: -8, y: 24))
+            m.addQuadCurve(to: CGPoint(x: 8, y: 24), control: CGPoint(x: 0, y: 15))
+            c.stroke(m, with: .color(coat.line), style: thin)
+        } else if p.mouth > 0.05 {
             shape(ellipse(0, 20 + p.mouth * 5, 8 + p.mouth * 8, p.mouth * 18), Color(red: 0.62, green: 0.22, blue: 0.24), c, line: 2.2)
             c.fill(ellipse(0, 22 + p.mouth * 9, 4 + p.mouth * 6, p.mouth * 7), with: .color(Palette.pink))
         } else {

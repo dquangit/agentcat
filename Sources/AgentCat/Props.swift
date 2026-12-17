@@ -201,6 +201,23 @@ enum Props {
         text("!", size: 34, .white, halo: 0, at: CGPoint(x: 0, y: -30.5), c)
     }
 
+    /// The cartoon anger mark: four strokes bending in towards the middle.
+    static func vein(_ t: Double, _ outer: GraphicsContext) {
+        var c = outer
+        let beat = 0.9 + 0.18 * CGFloat(abs(sin(t * 3.4)))
+        c.translateBy(x: 44, y: 58) // left of the head, clear of the "!"
+        c.scaleBy(x: beat, y: beat)
+        for i in 0..<4 {
+            var mark = c
+            mark.rotate(by: .degrees(Double(i) * 90 + 45))
+            var arc = Path()
+            arc.move(to: CGPoint(x: -7, y: -12))
+            arc.addQuadCurve(to: CGPoint(x: 7, y: -12), control: CGPoint(x: 0, y: -2))
+            mark.stroke(arc, with: .color(.white), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+            mark.stroke(arc, with: .color(Color(red: 0.86, green: 0.18, blue: 0.20)), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+        }
+    }
+
     static func question(_ at: CGPoint, _ t: Double, _ c: GraphicsContext) {
         text("?", size: 34, Color(red: 0.36, green: 0.45, blue: 0.78), halo: 5, at: CGPoint(x: at.x, y: at.y + CGFloat(sin(t * 4)) * 3), c)
     }
@@ -402,8 +419,11 @@ enum Props {
         }
     }
 
-    /// A small tree on the right, for climbing.
-    static func tree(_ t: Double, _ c: GraphicsContext) {
+    /// A small tree on the left, for climbing. Drawn on the right, then mirrored.
+    static func tree(_ t: Double, _ outer: GraphicsContext) {
+        var c = outer
+        c.translateBy(x: 220, y: 0)
+        c.scaleBy(x: -1, y: 1)
         var trunk = Path()
         trunk.move(to: CGPoint(x: 171, y: 179))
         trunk.addLine(to: CGPoint(x: 175, y: 50))

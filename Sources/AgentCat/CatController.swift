@@ -20,6 +20,9 @@ final class CatController {
     @ObservationIgnored private var hold = MoodHold()
     @ObservationIgnored private var scheduler = IdleScheduler()
     @ObservationIgnored private var idle: (action: IdleAction, until: Date)?
+    /// How long the cat asks nicely before it gets grumpy about it.
+    static let grumpyAfter: TimeInterval = 60
+    @ObservationIgnored private var waitingSince: Date?
     @ObservationIgnored private var source: DispatchSourceRead?
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var nextPrune = Date.now
@@ -119,7 +122,9 @@ final class CatController {
         if idle == nil, let action = scheduler.tick(at: now, sleeping: asleep && !paused && !animator.still) {
             begin(action, at: now)
         }
-        animator.play(idle.map { .idle($0.action) } ?? .mood(next.mood), at: now)
+        waitingSince = next.mood == .needsYou ? waitingSince ?? now : nil
+        let grumpy = now.timeIntervalSince(waitingSince ?? now) >= Self.grumpyAfter
+        animator.play(idle.map { .idle($0.action) } ?? (grumpy ? .grumpy : .mood(next.mood)), at: now)
         let resting = asleep && idle == nil && !animator.still
         if resting { settleIntoSleep() }
         scheduleNextRefresh(resting: resting && animator.flipbook != nil)

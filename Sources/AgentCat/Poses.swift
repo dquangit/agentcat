@@ -5,6 +5,8 @@ import Foundation
 enum Act: Equatable {
     case mood(Mood)
     case idle(IdleAction)
+    /// Still asking for attention after a long wait, and not happy about it.
+    case grumpy
 }
 
 /// One step of a routine: a pose as a function of the seconds since the step began.
@@ -26,6 +28,7 @@ enum Poses {
         case .mood(.reading): [Beat(length: 4.2, pose: scan), Beat(length: 1.1, pose: turnPage), Beat(length: 3, pose: scan), Beat(length: 1.8, pose: nod), Beat(length: 1.1, pose: turnPage)]
         case .mood(.needsYou): [Beat(length: 2.6, pose: waveHello), Beat(length: 1.8, pose: hopForAttention), Beat(length: 2, pose: plead)]
         case .mood(.done): [Beat(length: 2.2, pose: cheer), Beat(length: 3.8, pose: dance)]
+        case .grumpy: [Beat(length: 3.4, pose: glare), Beat(length: 2.6, pose: tapPaw), Beat(length: 2.6, pose: hmph), Beat(length: 2.2, pose: sideEye)]
         case .idle(.stretch): [Beat(length: IdleAction.stretch.duration, pose: stretching)]
         case .idle(.groom): [Beat(length: 7, pose: grooming)]
         case .idle(.butterfly): [Beat(length: 9, pose: chasing)]
@@ -668,96 +671,195 @@ enum Poses {
         return p
     }
 
+    // MARK: On all fours
+
+    /// Lowers the body between its legs, paws staying where they are.
+    static func crouch(_ p: inout CatPose, _ k: CGFloat) {
+        p.bodyBottom += 9 * k
+        p.head.y += 9 * k
+        p.shoulderL.y += 9 * k
+        p.shoulderR.y += 9 * k
+        p.hipL.y += 9 * k
+        p.hipR.y += 9 * k
+    }
+
+    /// A trotting step cycle, for standing poses.
+    static func walk(_ p: inout CatPose, _ t: Double, _ k: CGFloat) {
+        let step = wave(t, 0.5) * 6 * k
+        p.pawL.x += step
+        p.pawR.x -= step
+        p.footL.x -= step
+        p.footR.x += step
+        p.pawL.y -= max(0, wave(t, 0.5)) * 4 * k
+        p.footR.y -= max(0, wave(t, 0.5)) * 4 * k
+        p.pawR.y -= max(0, -wave(t, 0.5)) * 4 * k
+        p.footL.y -= max(0, -wave(t, 0.5)) * 4 * k
+        p.lift += abs(wave(t, 0.5)) * 1.5 * k
+    }
+
+    /// Nose up on take-off, nose down to land, legs reaching out: one leap through `x` from 0 to 1.
+    static func leap(_ p: inout CatPose, _ x: Double, height: CGFloat) {
+        let air = CGFloat(sin(min(1, max(0, x)) * .pi))
+        p.lift += air * height
+        p.lean += p.facing * CGFloat(cos(x * .pi)) * 12 * air
+        p.pawL = mix(p.pawL, CGPoint(x: 54, y: 162), air)
+        p.pawR = mix(p.pawR, CGPoint(x: 66, y: 166), air)
+        p.footL = mix(p.footL, CGPoint(x: 166, y: 166), air)
+        p.footR = mix(p.footR, CGPoint(x: 178, y: 162), air)
+        p.tail2.y -= air * 10
+    }
+
+    /// The ladybug comes in from the left. The cat gets up, stalks it, pounces, peeks, and it flies off.
     static func huntingBug(_ t: Double) -> CatPose {
-        var p = sitting(t)
-        // The bug crawls in, stops, and later flies off from under the cat's paws
+        let rest: CGFloat = 70 // where the bug stops, under the cat's front paw after the pounce
         let crawl = ramp(t, 0, 2.6), escape = ramp(t, 6.3, 8.6)
-        let crawling = CGPoint(x: 214 - 62 * crawl + wave(t, 0.5) * 2 * (1 - crawl), y: 173)
-        let flying = CGPoint(x: 152 + 48 * escape + wave(t, 0.9) * 10 * escape, y: 173 - 150 * escape)
-        p.bugAt = t < 6.3 ? crawling : flying
-        p.bugWings = ramp(t, 6.2, 6.4)
-        p.bug = ramp(t, 0, 0.4) * (1 - hold(t, 4.85, 6.35, edge: 0.05)) * (1 - ramp(t, 8.3, 8.8))
+        let crawling = CGPoint(x: 4 + (rest - 4) * crawl + wave(t, 0.5) * 2 * (1 - crawl), y: 173)
+        let flying = CGPoint(x: rest - 40 * escape + wave(t, 0.9) * 10 * escape, y: 173 - 150 * escape)
 
-        let crouch = hold(t, 2.4, 4.3, edge: 0.4), pounce = ramp(t, 4.25, 4.85), back = ramp(t, 7.9, 8.9)
-        let leap = CGFloat(sin(Double(pounce) * .pi))
-        let at: CGFloat = 30 // further and the tail leaves the window
-        p.shift = at * pounce * (1 - back)
-        p.lift = leap * 26
-        p.lean = leap * 12 + crouch * 4
-        p.stretch = 1 - crouch * 0.1 + leap * 0.06
-        p.shift += crouch * wave(t, 0.24) * 2.5 // the wiggle before the pounce
-        let side = min(1, max(-1, (p.bugAt.x - 100 - p.shift) / 60))
+        let from: CGFloat = 16, to = rest - 76 // the paw sits 76 left of the body in the cat's own drawing
+        let up = ramp(t, 0.6, 1.4), stalk = hold(t, 2.6, 4.3, edge: 0.4), pounce = (t - 4.2) / 0.7
+        let peek = hold(t, 6.1, 7.7, edge: 0.25), down = ramp(t, 7.7, 8.7)
+
+        var p = standing(t)
+        p.shift = pounce < 0 ? from : pounce > 1 ? to : from + (to - from) * ease(pounce)
+        crouch(&p, stalk)
+        p.lean += stalk * wave(t, 0.24) * 2.5 // the wiggle before the pounce
+        p.tail3.y += stalk * 18
+        p.tail3.x += stalk * (wave(t, 0.2) * 6 - 10) // low and twitching, close in
+        if pounce > 0, pounce < 1 { leap(&p, pounce, height: 24) }
+        let bug = t < 6.3 ? crawling : flying
+        let side = min(1, max(-1, (bug.x - (p.bodyX + p.shift - 38)) / 40))
         p.look = CGPoint(x: side, y: t < 6.3 ? 1 : -1)
-        p.headTilt = side * 8 * (1 - pounce) + 7 * hold(t, 6.4, 7.8)
-        p.eyes = 1 + crouch * 0.25
-        p.earL = -crouch * 8
-        p.earR = -crouch * 8
-        p.tail3.x += crouch * wave(t, 0.2) * 9
-
-        // Pinned! Paws together on the spot, then a peek underneath
-        let pinned = hold(t, 4.7, 7.9, edge: 0.2), peek = hold(t, 6.1, 7.9, edge: 0.25)
-        p.shoulderL = mix(p.shoulderL, CGPoint(x: 84, y: 136), pinned)
-        p.shoulderR = mix(p.shoulderR, CGPoint(x: 116, y: 136), pinned)
-        p.pawL = mix(p.pawL, CGPoint(x: 110, y: 172), pinned)
-        p.pawR = mix(p.pawR, CGPoint(x: 126, y: 172 - peek * 22), pinned)
-        p.pawL = mix(p.pawL, CGPoint(x: 114, y: 172), leap)
-        p.pawR = mix(p.pawR, CGPoint(x: 128, y: 164), leap)
-        let proud = hold(t, 5, 6.2)
+        p.headTilt = 7 * peek
+        p.eyes = 1 + stalk * 0.25 + peek * 0.25
+        p.earL = -stalk * 10
+        p.earR = -stalk * 10
+        let proud = hold(t, 5, 6.1)
         p.eyes = min(p.eyes, 1 - proud)
         p.smile = 1
-        p.eyes += peek * 0.25
         p.mouth = peek * 0.3
+        p.pawL = mix(p.pawL, CGPoint(x: 70, y: 156), peek) // lifts the paw for a look
         p.question = hold(t, 6.6, 8.2)
-        p.questionAt = CGPoint(x: 92, y: 26)
+        p.questionAt = CGPoint(x: 140, y: 30)
+
+        var sat = sitting(t)
+        sat.look = CGPoint(x: -0.6, y: -1)
+        sat.eyes = 1.1
+        var r = CatPose.mix(CatPose.mix(sitting(t), p, up), sat, down)
+        r.bugAt = bug
+        r.bugWings = ramp(t, 6.2, 6.4)
+        r.bug = ramp(t, 0, 0.4) * (1 - hold(t, 4.85, 6.35, edge: 0.05)) * (1 - ramp(t, 8.3, 8.8))
+        r.question = p.question
+        r.questionAt = p.questionAt
+        return r
+    }
+
+    /// Clinging to the trunk on the left: the standing cat turned nose up, legs on the bark.
+    static func clinging(_ t: Double, climb: CGFloat) -> CatPose {
+        var p = standing(t)
+        p.lean = 90
+        p.shift = -65
+        p.lift = 56 + climb
+        p.headTilt = -90 // keeps the face upright
+        p.tail0 = CGPoint(x: 160, y: 132)
+        p.tail1 = CGPoint(x: 172, y: 110)
+        p.tail2 = CGPoint(x: 162 + wave(t, 1.6) * 4, y: 90)
+        p.tail3 = CGPoint(x: 146 + wave(t, 1.6, -0.1) * 6, y: 82)
         return p
     }
 
     static func climbing(_ t: Double) -> CatPose {
-        var p = sitting(t)
+        let up = ramp(t, 0.6, 1.4), walking = hold(t, 1.4, 2.5, edge: 0.2), rear = ramp(t, 2.4, 3.2)
+        let height = 14 * ramp(t, 3.2, 5) * (1 - ramp(t, 7.2, 7.9))
+        let off = ramp(t, 7.9, 8.5), sit = ramp(t, 8.5, 9.4)
+
+        var ground = standing(t)
+        ground.shift = -14 * ramp(t, 1.4, 2.5)
+        walk(&ground, t, walking)
+        ground.look = CGPoint(x: -0.6, y: -0.9)
+
+        var tree = clinging(t, climb: height)
+        let step = wave(t, 0.7) * (height > 0.5 && height < 13.5 ? 1 : 0) // paw over paw
+        tree.pawL.x -= step * 8
+        tree.pawR.x += step * 8
+        tree.footL.x += step * 6
+        tree.footR.x -= step * 6
+        let stuck = hold(t, 5, 7.2, edge: 0.25)
+        tree.look = mix(CGPoint(x: 0, y: -1), CGPoint(x: 0.3, y: 1), stuck) // looks down: that's high
+        tree.eyes = 1 + stuck * 0.3
+        tree.mouth = stuck * (0.1 + 0.2 * max(0, wave(t, 0.8)))
+        tree.earL = stuck * 18
+        tree.earR = stuck * 18
+        tree.shift += stuck * wave(t, 0.09) * 0.8
+        tree.eyes = min(tree.eyes, 1 - hold(t, 7.2, 8.2, edge: 0.1)) // eyes shut for the slide
+
+        var sat = sitting(t)
+        let cool = hold(t, 8.5, 10)
+        sat.eyes = 1 - cool * 0.45
+        sat.look = CGPoint(x: 1, y: -0.2) // as if it meant to do that
+        sat.smile = cool
+        sat.headTilt = 5 * cool
+
+        var p = CatPose.mix(sitting(t), ground, up)
+        p = CatPose.mix(p, tree, rear * (1 - off))
+        p.lift += pulse(max(0, t - 7.9), every: 10, length: 0.5) * 8 * off // hops off
+        p = CatPose.mix(p, sat, sit)
         p.tree = ramp(t, 0, 0.5) * (1 - ramp(t, 9.5, 10))
-        let go = ramp(t, 0.9, 1.9), home = ramp(t, 8.6, 9.6)
-        let at: CGFloat = 25
-        p.shift = at * go * (1 - home)
-        p.lift = pulse(t, every: 0.5, length: 0.5) * 6 * (hold(t, 0.9, 1.9, edge: 0.1) + hold(t, 8.6, 9.6, edge: 0.1))
-        p.look = CGPoint(x: 0.7, y: -0.9)
+        p.question = hold(t, 5.3, 7.2)
+        p.questionAt = CGPoint(x: 160, y: 28)
+        return p
+    }
 
-        // Up the trunk, one paw over the other
-        let grip = hold(t, 1.9, 8.3, edge: 0.3), up = ramp(t, 2.1, 4.8), slide = ramp(t, 7.2, 8.1)
-        let height: CGFloat = 18 // higher and the ears leave the window
-        p.lift += height * up * (1 - slide)
-        let step = wave(t, 0.7) * (up > 0 && up < 1 ? 1 : 0)
-        p.lean = grip * 5
-        p.stretch = 1 + grip * 0.05
-        p.shoulderL = mix(p.shoulderL, CGPoint(x: 118, y: 132), grip)
-        p.shoulderR = mix(p.shoulderR, CGPoint(x: 126, y: 124), grip)
-        p.pawL = mix(p.pawL, CGPoint(x: 152, y: 104 + step * 12), grip)
-        p.pawR = mix(p.pawR, CGPoint(x: 158, y: 78 - step * 12), grip)
-        p.head.x -= 6 * grip
-        p.headTilt = -6 * grip
-        p.earL = 6 * grip
-        p.earR = 6 * grip
+    // MARK: Grumpy
 
-        // At the top it looks down and realises how high that is
-        let stuck = hold(t, 4.9, 7.3, edge: 0.25)
-        p.look = mix(p.look, CGPoint(x: -0.5, y: 1), stuck)
-        p.headTilt -= 9 * stuck
-        p.eyes = 1 + stuck * 0.3
-        p.mouth = stuck * (0.1 + 0.2 * max(0, wave(t, 0.8)))
-        p.earL += stuck * 16
-        p.earR += stuck * 16
-        p.shift += stuck * wave(t, 0.09) * 0.8
-        p.question = hold(t, 5.3, 7.3)
-        p.questionAt = CGPoint(x: 56, y: 28)
+    /// Arms crossed, ears back, glaring, tail thumping: kept waiting far too long.
+    static func glare(_ t: Double) -> CatPose {
+        var p = sitting(t)
+        p.brows = 1
+        p.frown = 1
+        p.eyes = 0.55
+        p.look = .zero
+        p.earL = 26 + wave(t, 1.7) * 3
+        p.earR = 26 - wave(t, 1.7) * 3
+        p.shoulderL = CGPoint(x: 82, y: 132)
+        p.shoulderR = CGPoint(x: 118, y: 132)
+        p.pawL = CGPoint(x: 114, y: 140) // arms crossed
+        p.pawR = CGPoint(x: 86, y: 144)
+        let thump = pulse(t, every: 0.9, length: 0.35)
+        p.tail2 = CGPoint(x: 176, y: 170 - thump * 16)
+        p.tail3 = CGPoint(x: 196, y: 170 - thump * 30)
+        p.alert = 1
+        p.vein = 1
+        return p
+    }
 
-        // Slides down, eyes shut, then strolls off as if it meant to do that
-        let scared = hold(t, 7.2, 8.3, edge: 0.1)
-        p.eyes = min(p.eyes, 1 - scared)
-        p.stretch -= pulse(max(0, t - 8.05), every: 10, length: 0.35) * 0.1
-        let cool = hold(t, 8.4, 10)
-        p.eyes = min(p.eyes, 1 - cool * 0.45)
-        p.look = mix(p.look, CGPoint(x: -1, y: -0.2), cool)
-        p.smile = cool
-        p.tail3.y -= cool * 10
+    static func tapPaw(_ t: Double) -> CatPose {
+        var p = glare(t)
+        p.shoulderL = CGPoint(x: 78, y: 134)
+        p.pawL = CGPoint(x: 72, y: 171 - max(0, wave(t, 0.4)) * 7) // tap, tap, tap
+        p.pawR = CGPoint(x: 100, y: 146)
+        p.headTilt = wave(t, 1.3) * 4
+        p.look = CGPoint(x: 0, y: 0.2)
+        return p
+    }
+
+    static func hmph(_ t: Double) -> CatPose {
+        var p = glare(t)
+        let away = hold(t, 0, 2.6, edge: 0.3)
+        p.headTilt = -14 * away
+        p.head.x -= 7 * away
+        p.head.y -= 3 * away
+        p.eyes = 1 - away // eyes shut, nose in the air
+        p.lean = -2 * away
+        return p
+    }
+
+    static func sideEye(_ t: Double) -> CatPose {
+        var p = glare(t)
+        p.headTilt = -10
+        p.head.x -= 5
+        p.eyes = 0.5
+        p.look = CGPoint(x: 1, y: 0.1) // still watching you
         return p
     }
 

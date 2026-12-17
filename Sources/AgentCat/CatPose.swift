@@ -22,6 +22,7 @@ struct CatPose {
     var smile: CGFloat = 0 // closed eyes curve down (asleep) or up (happy)
     var look = CGPoint.zero // -1...1
     var mouth: CGFloat = 0 // 0 closed, 1 yawning
+    var brows: CGFloat = 0, frown: CGFloat = 0 // grumpy face
     var tongue: CGFloat = 0
 
     // Arms
@@ -55,6 +56,7 @@ struct CatPose {
     var bug: CGFloat = 0, bugAt = CGPoint(x: 210, y: 173), bugWings: CGFloat = 0
     var tree: CGFloat = 0
     var questionAt = CGPoint(x: 166, y: 34)
+    var vein: CGFloat = 0 // anger mark
 
     static func mix(_ a: CatPose, _ b: CatPose, _ t: CGFloat) -> CatPose {
         if t >= 1 { return b }
@@ -66,7 +68,7 @@ struct CatPose {
                   \.goggles, \.glasses, \.book, \.mug, \.box, \.thought, \.bulb, \.dream, \.zzz, \.alert, \.question,
                   \.flaskTilt, \.mugTilt, \.page, \.puff, \.puffAge, \.confetti, \.confettiAge, \.yarn, \.butterfly,
                   \.bowl, \.food, \.bug, \.bugWings, \.tree, \.armsBehind,
-                  \.legs, \.facing] { num(k) }
+                  \.legs, \.facing, \.brows, \.frown, \.vein] { num(k) }
         for k in [\CatPose.head, \.look, \.shoulderL, \.shoulderR, \.pawL, \.pawR, \.tail0, \.tail1, \.tail2, \.tail3,
                   \.yarnAt, \.butterflyAt, \.bugAt, \.questionAt,
                   \.hipL, \.hipR, \.footL, \.footR] { point(k) }
