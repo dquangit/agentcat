@@ -52,8 +52,9 @@ public struct AgentEvent: Codable, Equatable, Sendable {
 
 extension AgentEvent {
     /// Builds an event from the JSON that Claude Code or Codex passes to a hook.
-    /// Returns nil for anything malformed or irrelevant.
-    public init?(agent: Agent, hookPayload: Data, pid: Int32?, time: Date) {
+    /// Returns nil for anything malformed or irrelevant. `approvalsReviewer` reads a Codex transcript.
+    public init?(agent: Agent, hookPayload: Data, pid: Int32?, time: Date,
+                 approvalsReviewer: (_ transcriptPath: String) -> String? = { _ in nil }) {
         guard let json = try? JSONSerialization.jsonObject(with: hookPayload) as? [String: Any],
               let sessionID = json["session_id"] as? String,
               let name = json["hook_event_name"] as? String
@@ -66,7 +67,12 @@ extension AgentEvent {
         case "SessionEnd": kind = .sessionEnded
         case "UserPromptSubmit": kind = .promptSubmitted
         case "PostToolUse", "PostToolUseFailure": kind = .toolFinished
-        case "PermissionRequest": kind = .permissionRequested
+        case "PermissionRequest":
+            // With auto-review, Codex hands every request to a reviewer agent and never asks you.
+            if agent == .codex, let path = json["transcript_path"] as? String, approvalsReviewer(path) == "auto_review" {
+                return nil
+            }
+            kind = .permissionRequested
         case "SubagentStart": kind = .subagentStarted
         case "SubagentStop": kind = .subagentStopped
         case "Stop": kind = .turnFinished
