@@ -29,6 +29,13 @@ struct CatPose {
     var pawL = CGPoint(x: 86, y: 171), pawR = CGPoint(x: 114, y: 171)
     var armsBehind: CGFloat = 0 // above 0.5, the arms go behind the head
 
+    // Back legs, for standing on all fours or stretching out; hidden while sitting
+    var legs: CGFloat = 0
+    var hipL = CGPoint(x: 136, y: 146), hipR = CGPoint(x: 150, y: 146)
+    var footL = CGPoint(x: 134, y: 176), footR = CGPoint(x: 154, y: 176)
+    /// 1 faces as drawn, -1 mirrors the whole cat about `bodyX`; in between it is turning round.
+    var facing: CGFloat = 1
+
     // Tail, as a cubic curve
     var tail0 = CGPoint(x: 130, y: 166), tail1 = CGPoint(x: 168, y: 176)
     var tail2 = CGPoint(x: 176, y: 140), tail3 = CGPoint(x: 160, y: 116)
@@ -58,9 +65,11 @@ struct CatPose {
                   \.lift, \.stretch, \.lean, \.shift, \.eyes, \.smile, \.mouth, \.tongue, \.tailFront, \.laptop, \.flask,
                   \.goggles, \.glasses, \.book, \.mug, \.box, \.thought, \.bulb, \.dream, \.zzz, \.alert, \.question,
                   \.flaskTilt, \.mugTilt, \.page, \.puff, \.puffAge, \.confetti, \.confettiAge, \.yarn, \.butterfly,
-                  \.bowl, \.food, \.bug, \.bugWings, \.tree, \.armsBehind] { num(k) }
+                  \.bowl, \.food, \.bug, \.bugWings, \.tree, \.armsBehind,
+                  \.legs, \.facing] { num(k) }
         for k in [\CatPose.head, \.look, \.shoulderL, \.shoulderR, \.pawL, \.pawR, \.tail0, \.tail1, \.tail2, \.tail3,
-                  \.yarnAt, \.butterflyAt, \.bugAt, \.questionAt] { point(k) }
+                  \.yarnAt, \.butterflyAt, \.bugAt, \.questionAt,
+                  \.hipL, \.hipR, \.footL, \.footR] { point(k) }
         return r
     }
 }

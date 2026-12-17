@@ -405,24 +405,24 @@ enum Props {
     /// A small tree on the right, for climbing.
     static func tree(_ t: Double, _ c: GraphicsContext) {
         var trunk = Path()
-        trunk.move(to: CGPoint(x: 176, y: 179))
-        trunk.addLine(to: CGPoint(x: 180, y: 50))
-        trunk.addLine(to: CGPoint(x: 194, y: 50))
-        trunk.addLine(to: CGPoint(x: 199, y: 179))
+        trunk.move(to: CGPoint(x: 171, y: 179))
+        trunk.addLine(to: CGPoint(x: 175, y: 50))
+        trunk.addLine(to: CGPoint(x: 189, y: 50))
+        trunk.addLine(to: CGPoint(x: 194, y: 179))
         trunk.closeSubpath()
         CatRig.shape(trunk, Color(red: 0.62, green: 0.43, blue: 0.28), c)
         for y in [CGFloat(80), 112, 146] { // bark
-            c.stroke(Path { $0.move(to: CGPoint(x: 183, y: y)); $0.addQuadCurve(to: CGPoint(x: 191, y: y + 6), control: CGPoint(x: 189, y: y)) },
+            c.stroke(Path { $0.move(to: CGPoint(x: 178, y: y)); $0.addQuadCurve(to: CGPoint(x: 186, y: y + 6), control: CGPoint(x: 184, y: y)) },
                      with: .color(Palette.line.opacity(0.55)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
         let sway = CGFloat(sin(t * 1.3)) * 1.5
         var leaves = Path()
-        for (x, y, r) in [(CGFloat(172), CGFloat(40), CGFloat(22)), (196, 36, 22), (186, 20, 20), (165, 22, 16), (205, 18, 14)] {
+        for (x, y, r) in [(CGFloat(167), CGFloat(40), CGFloat(22)), (191, 36, 22), (181, 20, 20), (160, 22, 16), (198, 20, 13)] {
             leaves.addEllipse(in: CGRect(x: x - r + sway, y: y - r, width: r * 2, height: r * 2))
         }
         c.stroke(leaves, with: .color(Palette.line), lineWidth: CatRig.lineWidth * 2) // outer edge only
         c.fill(leaves, with: .color(Color(red: 0.45, green: 0.72, blue: 0.38)))
-        c.fill(CatRig.ellipse(176 + sway, 30, 12, 8), with: .color(Color(red: 0.62, green: 0.84, blue: 0.52)))
-        c.fill(CatRig.ellipse(198 + sway, 26, 10, 7), with: .color(Color(red: 0.62, green: 0.84, blue: 0.52)))
+        c.fill(CatRig.ellipse(171 + sway, 30, 12, 8), with: .color(Color(red: 0.62, green: 0.84, blue: 0.52)))
+        c.fill(CatRig.ellipse(193 + sway, 26, 10, 7), with: .color(Color(red: 0.62, green: 0.84, blue: 0.52)))
     }
 }

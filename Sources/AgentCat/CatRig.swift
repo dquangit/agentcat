@@ -19,9 +19,11 @@ enum CatRig {
         if p.box > 0 { cat.clip(to: Path(CGRect(x: -50, y: -50, width: 320, height: CatPose.ground + 49))) }
         cat.translateBy(x: p.bodyX + p.shift, y: CatPose.ground - p.lift)
         cat.rotate(by: .degrees(p.lean))
-        cat.scaleBy(x: 1 / p.stretch, y: p.stretch)
+        let facing = abs(p.facing) < 0.3 ? (p.facing < 0 ? -0.3 : 0.3) : p.facing // never quite flat
+        cat.scaleBy(x: facing / p.stretch, y: p.stretch)
         cat.translateBy(x: -p.bodyX, y: -CatPose.ground)
         tail(p, coat, opacity: 1 - p.tailFront, cat)
+        if p.legs > 0.5 { legs(p, coat, cat) } // appear at once: half-faded legs look ghostly
         body(p, coat, cat)
         tail(p, coat, opacity: p.tailFront, cat)
         if p.armsBehind > 0.5 { arms(p, coat, cat) }
@@ -125,16 +127,24 @@ enum CatRig {
 
     private static func arms(_ p: CatPose, _ coat: Coat, _ c: GraphicsContext) {
         for (shoulder, paw) in [(p.shoulderL, p.pawL), (p.shoulderR, p.pawR)] {
-            var path = Path()
-            path.move(to: shoulder)
-            let out: CGFloat = shoulder.x < p.bodyX ? -5 : 5
-            path.addQuadCurve(to: paw, control: CGPoint(x: (shoulder.x + paw.x) / 2 + out, y: (shoulder.y + paw.y) / 2 + 4))
-            c.stroke(path, with: .color(coat.line), style: StrokeStyle(lineWidth: 16 + lineWidth, lineCap: .round))
-            c.stroke(path, with: .color(coat.fur), style: StrokeStyle(lineWidth: 13, lineCap: .round))
-            // Hide the outline where the arm meets the body
-            c.fill(ellipse(shoulder.x, shoulder.y - 1, 17, 17), with: .color(coat.fur))
-            c.fill(ellipse(paw.x, paw.y, 14, 13.5), with: .color(coat.light))
+            limb(from: shoulder, to: paw, out: shoulder.x < p.bodyX ? -5 : 5, coat, c)
         }
+    }
+
+    /// Back legs, drawn behind the body so it covers where they join.
+    private static func legs(_ p: CatPose, _ coat: Coat, _ c: GraphicsContext) {
+        for (hip, foot) in [(p.hipL, p.footL), (p.hipR, p.footR)] { limb(from: hip, to: foot, out: 4, coat, c) }
+    }
+
+    private static func limb(from top: CGPoint, to paw: CGPoint, out: CGFloat, _ coat: Coat, _ c: GraphicsContext) {
+        var path = Path()
+        path.move(to: top)
+        path.addQuadCurve(to: paw, control: CGPoint(x: (top.x + paw.x) / 2 + out, y: (top.y + paw.y) / 2 + 4))
+        c.stroke(path, with: .color(coat.line), style: StrokeStyle(lineWidth: 16 + lineWidth, lineCap: .round))
+        c.stroke(path, with: .color(coat.fur), style: StrokeStyle(lineWidth: 13, lineCap: .round))
+        // Hide the outline where the limb meets the body
+        c.fill(ellipse(top.x, top.y - 1, 17, 17), with: .color(coat.fur))
+        c.fill(ellipse(paw.x, paw.y, 14, 13.5), with: .color(coat.light))
     }
 
     // MARK: Head (drawn around its own centre)
