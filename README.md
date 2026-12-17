@@ -102,7 +102,10 @@ Then quit the cat and delete `~/Applications/AgentCat.app` and `~/.agentcat`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT with the Commons Clause](LICENSE): you may use, change and share AgentCat for free, including
+at work, but you may not sell it, or sell a product or service whose value comes mainly from it.
+
+Version 1.0.0 and earlier commits were released under the plain MIT License.
 
 ## The real cats
 
