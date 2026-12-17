@@ -12,3 +12,5 @@ if LC_ALL=C grep -raqF "$HOME" AgentCat; then
 fi
 COPYFILE_DISABLE=1 tar --no-xattrs --uid 0 --gid 0 --uname "" --gname "" -czf AgentCat.tar.gz AgentCat
 shasum -a 256 AgentCat.tar.gz | tee AgentCat.tar.gz.sha256
+# Only the download stays: a second copy of the app here can be launched by mistake in place of the installed one.
+rm -rf AgentCat
