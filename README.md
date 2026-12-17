@@ -1,5 +1,7 @@
 # AgentCat
 
+**The cat is watching your agents.**
+
 A small cat that floats above every window on your Mac and acts out what Claude Code and Codex
 are doing.
 
