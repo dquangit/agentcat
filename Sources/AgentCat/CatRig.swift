@@ -296,7 +296,7 @@ enum CatRig {
         if p.tongue > 0.05 {
             shape(Path(roundedRect: CGRect(x: -4, y: 20, width: 8, height: 10 * p.tongue), cornerRadius: 4), Palette.pink, c, line: 1.8)
         }
-        if coat.hasMole { c.fill(ellipse(-15, 24, 4.2, 4.2), with: .color(coat.line)) }
+        if coat.hasMole { c.fill(ellipse(-11, 15, 4, 4), with: .color(coat.line)) } // beside the nose, above the mouth
         if p.tear > 0.05 { // a tear runs down each cheek, again and again
             for side in [CGFloat(-1), 1] {
                 let age = (p.tearAge + (side > 0 ? 0.5 : 0)).truncatingRemainder(dividingBy: 1)
