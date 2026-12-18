@@ -29,6 +29,8 @@ enum Coat: String, CaseIterable {
     var whisker: Color { self == .tuxedo ? Color(red: 0.62, green: 0.63, blue: 0.70) : Palette.line.opacity(0.55) }
     /// A white blaze running up between the eyes.
     var hasBlaze: Bool { self == .tuxedo }
+    /// A mole on the muzzle, on the cat's right: the viewer's left.
+    var hasMole: Bool { self == .tuxedo }
 
     /// A calico's orange and black patches over white.
     var patches: (warm: Color, dark: Color)? {

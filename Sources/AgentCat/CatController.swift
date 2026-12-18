@@ -28,6 +28,13 @@ final class CatController {
     @ObservationIgnored private var store = SessionStore()
     @ObservationIgnored private var hold = MoodHold()
     @ObservationIgnored private var scheduler = IdleScheduler()
+    @ObservationIgnored private var emotions = EmotionScheduler()
+    /// In dev mode, an emotion picked from the menu, shown in place of the random ones.
+    private(set) var previewEmotion: Emotion?
+    func showPreviewEmotion(_ emotion: Emotion?) {
+        previewEmotion = emotion
+        refresh()
+    }
     @ObservationIgnored private var idle: (action: IdleAction, until: Date)?
     /// How long the cat asks nicely before it gets grumpy about it.
     static let grumpyAfter: TimeInterval = 60
@@ -131,6 +138,7 @@ final class CatController {
         if let preview {
             idle = nil
             animator.play(preview, at: now)
+            animator.feel(preview == .mood(.sleeping) ? nil : previewEmotion, at: now)
             return scheduleNextRefresh(resting: false)
         }
 
@@ -141,7 +149,10 @@ final class CatController {
         }
         waitingSince = next.mood == .needsYou ? waitingSince ?? now : nil
         let grumpy = now.timeIntervalSince(waitingSince ?? now) >= Self.grumpyAfter
-        animator.play(idle.map { .idle($0.action) } ?? (grumpy ? .grumpy : .mood(next.mood)), at: now)
+        let act = idle.map { Act.idle($0.action) } ?? (grumpy ? .grumpy : .mood(next.mood))
+        animator.play(act, at: now)
+        let emotion = previewEmotion ?? emotions.tick(at: now)
+        animator.feel(act.canFeel ? emotion : nil, at: now)
         let resting = asleep && idle == nil && !animator.still
         if resting { settleIntoSleep() }
         scheduleNextRefresh(resting: resting && animator.flipbook != nil)

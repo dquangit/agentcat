@@ -1,10 +1,16 @@
+import AgentCatCore
 import AppKit
+
+func argument(after flag: String) -> String? {
+    CommandLine.arguments.firstIndex(of: flag).flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil }
+}
 
 if let flag = CommandLine.arguments.firstIndex(of: "--snapshots"), flag + 1 < CommandLine.arguments.count {
     Snapshots.write(toFolder: CommandLine.arguments[flag + 1], acts: Act.all,
                     coat: CommandLine.arguments.contains("--tuxedo") ? .tuxedo
                         : CommandLine.arguments.contains("--calico") ? .calico : .orange,
-                    dark: CommandLine.arguments.contains("--dark"))
+                    dark: CommandLine.arguments.contains("--dark"),
+                    emotion: argument(after: "--emotion").flatMap(Emotion.init))
     exit(0)
 }
 

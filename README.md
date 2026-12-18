@@ -18,8 +18,11 @@ are doing.
 | Sleeping | Nothing running | Dreams of fish |
 
 Every 2–5 minutes of sleep it wakes up to do something: stretch, groom, eat, chase a butterfly,
-play with yarn, climb a tree (and get stuck), run around, stretch out on the floor, look around
-or hide in a box.
+play with yarn, climb a tree (and get stuck), run around, stretch out on the floor, scratch its
+post, knock the coffee off the table, look around or hide in a box.
+
+It isn't always cheerful, either. Every few minutes it may turn grumpy, bored, sad or angry for a
+little while, whatever it's doing.
 
 With several sessions, the cat shows the most important one: needs you, then the latest working
 session, then done. A badge counts the busy sessions.
@@ -81,7 +84,7 @@ running, events are dropped.
 
 ```sh
 xcrun swift test                                             # unit tests
-xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of every pose; add --tuxedo, --calico or --dark
+xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of every pose; add --tuxedo, --calico, --dark or --emotion sad
 xcrun swift run AgentCat --gif assets/agentcat.gif           # the animation above
 ```
 

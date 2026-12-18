@@ -143,6 +143,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if index == Mood.allCases.count + 1 { previews.addItem(.sectionHeader(title: "Idle actions")) }
                 add(act.title, #selector(pickPreview), on: controller.preview == act, to: previews, value: index)
             }
+            previews.addItem(.sectionHeader(title: "Emotions"))
+            for emotion in Emotion.allCases {
+                add(emotion.rawValue.capitalized, #selector(pickEmotion), on: controller.previewEmotion == emotion, to: previews,
+                    value: emotion.rawValue)
+            }
             addSubmenu("Preview", previews)
             menu.addItem(.separator())
         }
@@ -160,6 +165,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func pickPreview(_ item: NSMenuItem) {
         controller.showPreview((item.representedObject as? Int).map { Act.all[$0].1 })
+    }
+
+    /// Picking the emotion that is on takes it off again.
+    @objc private func pickEmotion(_ item: NSMenuItem) {
+        let emotion = (item.representedObject as? String).flatMap(Emotion.init)
+        controller.showPreviewEmotion(emotion == controller.previewEmotion ? nil : emotion)
     }
 
     @objc private func toggleHidden() { hidden.toggle(); updateVisibility() }
@@ -210,6 +221,14 @@ extension Act {
     static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + [("grumpy", Act.grumpy)]
         + IdleAction.allCases.map { ($0.rawValue, Act.idle($0)) }
 
+    /// Whether a random emotion can show on top. Not asleep, celebrating, or already grumpy.
+    var canFeel: Bool {
+        switch self {
+        case .mood(.sleeping), .mood(.done), .grumpy: false
+        default: true
+        }
+    }
+
     var title: String {
         switch self {
         case .mood(.sleeping): "Sleeping"
@@ -225,6 +244,8 @@ extension Act {
         case .idle(.climb): "Climb a tree"
         case .idle(.zoomies): "Run around"
         case .idle(.lieDown): "Lie down"
+        case .idle(.scratch): "Scratch the post"
+        case .idle(.coffee): "Knock over the coffee"
         }
     }
 }

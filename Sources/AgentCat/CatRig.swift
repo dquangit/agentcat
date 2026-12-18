@@ -14,6 +14,10 @@ enum CatRig {
         if p.confetti > 0 { Props.confetti(p.confettiAge, faded(c, p.confetti)) } // bursts from behind the cat
         if p.box > 0 { Props.boxBack(faded(c, p.box)) }
         if p.tree > 0 { faded(c, p.tree).drawLayer { Props.tree(t, $0) } } // fades as one shape
+        if p.post > 0 { faded(c, p.post).drawLayer { Props.post(p, $0) } }
+        if p.table > 0 { faded(c, p.table).drawLayer { Props.table($0) } }
+        if p.spill > 0 { Props.spill(p, faded(c, p.table)) }
+        if p.cup > 0 { faded(c, p.cup).drawLayer { Props.cup(p, t, $0) } }
 
         var cat = c
         if p.box > 0 { cat.clip(to: Path(CGRect(x: -50, y: -50, width: 320, height: CatPose.ground + 49))) }
@@ -238,7 +242,8 @@ enum CatRig {
     private static func face(_ p: CatPose, _ coat: Coat, _ c: GraphicsContext) {
         let thin = StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
         for side in [CGFloat(-1), 1] {
-            c.fill(ellipse(side * 31, 15, 13, 8), with: .color(Palette.pink.opacity(0.45)))
+            let cheek = Palette.pink.mix(with: Color(red: 0.93, green: 0.18, blue: 0.16), by: p.flush)
+            c.fill(ellipse(side * 31, 15, 13 + 3 * p.flush, 8 + 2 * p.flush), with: .color(cheek.opacity(0.45 + 0.3 * p.flush)))
 
             let x = side * 20 + p.look.x * 3.5, y = 3 + p.look.y * 3
             if p.eyes > 0.2 {
@@ -265,18 +270,18 @@ enum CatRig {
                 c.stroke(w, with: .color(coat.whisker), lineWidth: 1.5)
             }
         }
-        if p.brows > 0.05 { // slanting down to the middle: cross
+        if abs(p.brows) > 0.05 { // above 0, slanting down to the middle: cross; below, up to the middle: sad
             for side in [CGFloat(-1), 1] {
                 var brow = Path()
                 brow.move(to: CGPoint(x: side * 30, y: -12 - 3 * p.brows))
                 brow.addLine(to: CGPoint(x: side * 10, y: -9 + 3 * p.brows))
-                faded(c, p.brows).stroke(brow, with: .color(coat.lid), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+                faded(c, abs(p.brows)).stroke(brow, with: .color(coat.lid), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
             }
         }
-        if p.frown > 0.5, p.mouth <= 0.05 { // a downturned mouth
+        if p.frown > 0.1, p.mouth <= 0.05 { // a downturned mouth, flat when only a little
             var m = Path()
-            m.move(to: CGPoint(x: -8, y: 24))
-            m.addQuadCurve(to: CGPoint(x: 8, y: 24), control: CGPoint(x: 0, y: 15))
+            m.move(to: CGPoint(x: -8, y: 23))
+            m.addQuadCurve(to: CGPoint(x: 8, y: 23), control: CGPoint(x: 0, y: 24 - 9 * p.frown))
             c.stroke(m, with: .color(coat.line), style: thin)
         } else if p.mouth > 0.05 {
             shape(ellipse(0, 20 + p.mouth * 5, 8 + p.mouth * 8, p.mouth * 18), Color(red: 0.62, green: 0.22, blue: 0.24), c, line: 2.2)
@@ -290,6 +295,18 @@ enum CatRig {
         }
         if p.tongue > 0.05 {
             shape(Path(roundedRect: CGRect(x: -4, y: 20, width: 8, height: 10 * p.tongue), cornerRadius: 4), Palette.pink, c, line: 1.8)
+        }
+        if coat.hasMole { c.fill(ellipse(-15, 24, 4.2, 4.2), with: .color(coat.line)) }
+        if p.tear > 0.05 { // a tear runs down each cheek, again and again
+            for side in [CGFloat(-1), 1] {
+                let age = (p.tearAge + (side > 0 ? 0.5 : 0)).truncatingRemainder(dividingBy: 1)
+                let drop = CGPoint(x: side * 25, y: 10 + age * 18)
+                var tear = Path()
+                tear.move(to: CGPoint(x: drop.x, y: drop.y - 6))
+                tear.addQuadCurve(to: CGPoint(x: drop.x, y: drop.y + 3.5), control: CGPoint(x: drop.x + 5.5, y: drop.y + 2))
+                tear.addQuadCurve(to: CGPoint(x: drop.x, y: drop.y - 6), control: CGPoint(x: drop.x - 5.5, y: drop.y + 2))
+                shape(tear, Color(red: 0.55, green: 0.80, blue: 0.98), faded(c, p.tear * (1 - age * 0.6)), line: 1.6, ink: coat.line)
+            }
         }
         var nose = Path()
         nose.move(to: CGPoint(x: -4.5, y: 11.5))

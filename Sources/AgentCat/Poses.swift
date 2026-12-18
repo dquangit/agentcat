@@ -40,6 +40,8 @@ enum Poses {
         case .idle(.climb): [Beat(length: IdleAction.climb.duration, pose: climbing)]
         case .idle(.zoomies): [Beat(length: IdleAction.zoomies.duration, pose: zooming)]
         case .idle(.lieDown): [Beat(length: IdleAction.lieDown.duration, pose: lyingDown)]
+        case .idle(.scratch): [Beat(length: IdleAction.scratch.duration, pose: scratching)]
+        case .idle(.coffee): [Beat(length: IdleAction.coffee.duration, pose: knockingOver)]
         }
     }
 
@@ -815,6 +817,151 @@ enum Poses {
         p.question = hold(t, 5.3, 7.2)
         p.questionAt = CGPoint(x: 160, y: 28)
         return p
+    }
+
+    /// Where a point on screen falls in the cat's own drawing, given how it is moved, leant and stretched,
+    /// so feet and paws can be planted while the body tilts.
+    static func local(_ world: CGPoint, _ p: CatPose) -> CGPoint {
+        let dx = world.x - (p.bodyX + p.shift), dy = world.y - (CatPose.ground - p.lift)
+        let a = -Double(p.lean) * .pi / 180
+        let rx = dx * cos(a) - dy * sin(a), ry = dx * sin(a) + dy * cos(a)
+        let facing = abs(p.facing) < 0.3 ? (p.facing < 0 ? -0.3 : 0.3) : p.facing
+        return CGPoint(x: p.bodyX + rx * p.stretch / facing, y: CatPose.ground + ry / p.stretch)
+    }
+
+    /// Walks to the post on the left, rears up and drags its claws down it, one paw then the other.
+    static func scratching(_ t: Double) -> CatPose {
+        let up = ramp(t, 0.5, 1.2), walking = hold(t, 1.2, 2.1, edge: 0.2), rear = ramp(t, 2.0, 2.7) * (1 - ramp(t, 6.3, 6.9))
+        let sit = ramp(t, 7.1, 8)
+
+        var ground = standing(t)
+        ground.shift = -12 * ramp(t, 1.2, 2.1) // further and the whiskers leave the window
+        walk(&ground, t, walking)
+        ground.look = CGPoint(x: -0.8, y: 0)
+
+        var reared = standing(t)
+        reared.lean = 38
+        reared.shift = -48
+        reared.lift = 24
+        let scratch = t > 2.7 && t < 6.3
+        for (left, phase) in [(true, 0.0), (false, 0.5)] {
+            let x = scratch ? (t * 1.6 + phase).truncatingRemainder(dividingBy: 1) : 0.3
+            let pull = CGFloat(x < 0.7 ? x / 0.7 : 1 - (x - 0.7) / 0.3) // drag down, then reach up again
+            let paw = local(CGPoint(x: 49, y: 70 + pull * 36), reared)
+            if left { reared.pawL = paw } else { reared.pawR = paw }
+        }
+        reared.footL = local(CGPoint(x: 112, y: 176), reared)
+        reared.footR = local(CGPoint(x: 128, y: 176), reared)
+        let joy = hold(t, 3, 6.2)
+        reared.eyes = 1 - joy // eyes shut, loving it
+        reared.smile = 1
+        reared.headTilt = -38 + 5 * joy * wave(t, 0.62) // face kept upright
+        reared.earL = -joy * 6
+        reared.earR = -joy * 6
+        reared.tail3.x += wave(t, 0.3) * 6 * joy
+
+        var after = sitting(t)
+        after.eyes = 0.6
+        after.smile = 1
+        after.look = CGPoint(x: -0.7, y: -0.2) // admiring the work
+
+        var p = CatPose.mix(sitting(t), ground, up)
+        p = CatPose.mix(p, reared, rear)
+        p = CatPose.mix(p, after, sit)
+        p.post = ramp(t, 0, 0.5) * (1 - ramp(t, 8, 8.5))
+        p.marks = ramp(t, 2.9, 6)
+        return p
+    }
+
+    /// Looks at the cup, looks at you, taps it twice, and pushes it off the table. Then looks innocent.
+    static func knockingOver(_ t: Double) -> CatPose {
+        var p = sitting(t)
+        for k in [\CatPose.tail0, \.tail1, \.tail2, \.tail3] { p[keyPath: k].x = 2 * p.bodyX - p[keyPath: k].x } // tail on the left, clear of the table
+        let start = CGPoint(x: 158, y: 126), edge = CGPoint(x: 184, y: 126)
+        let push = ramp(t, 4.6, 5.5), fall = min(1, max(0, (t - 5.5) / 0.5))
+        let landed = t >= 6
+
+        let eyeing = hold(t, 0.5, 1.7, edge: 0.3), atYou = hold(t, 1.7, 2.5, edge: 0.25) + hold(t, 3.9, 4.5, edge: 0.2)
+        p.look = CGPoint(x: 1 - atYou, y: 0.3 * (1 - atYou))
+        p.eyes = min(p.eyes, 1 - 0.3 * (eyeing + atYou)) // a sly look
+        p.smile = 1
+
+        let reach = hold(t, 2.5, 3.1, edge: 0.15) + hold(t, 3.2, 3.8, edge: 0.15) + hold(t, 4.5, 5.7, edge: 0.2)
+        let tap = pulse(t, every: 0.7, length: 0.25, offset: -2.7) * (t < 3.9 ? 1 : 0)
+        p.shoulderR = CGPoint(x: 120, y: 132)
+        p.pawR = mix(p.pawR, CGPoint(x: 142 + 26 * push, y: 114), reach)
+
+        var cup = start
+        var tilt = tap * 10
+        if push > 0 { cup = mix(start, edge, push) }
+        if fall > 0 {
+            cup = CGPoint(x: edge.x + 2 * CGFloat(fall), y: edge.y + 40 * CGFloat(fall * fall))
+            tilt = 90 * CGFloat(fall)
+        }
+        if landed { cup = CGPoint(x: 178, y: 166); tilt = 90 } // on its side, open end in the puddle
+
+        let startle = hold(t, 6, 6.7, edge: 0.1)
+        p.lift += startle * 8
+        p.eyes = max(p.eyes, startle * 1.3)
+        p.earL -= startle * 12
+        p.earR -= startle * 12
+        let down = hold(t, 6.6, 8, edge: 0.3), innocent = hold(t, 8, 9.6, edge: 0.3)
+        if t > 6.6 {
+            p.look = CGPoint(x: down, y: down) // that's a mess
+            p.eyes = 1 + innocent * 0.3
+            p.headTilt = 8 * innocent
+            p.mouth = down * 0.15
+        }
+
+        p.table = ramp(t, 0, 0.4) * (1 - ramp(t, 9.5, 10))
+        p.cup = p.table
+        p.cupAt = cup
+        p.cupTilt = tilt
+        p.spill = landed ? ramp(t, 6, 7) : 0
+        p.splash = landed ? CGFloat(min(1, (t - 6) / 0.6)) : 0
+        return p
+    }
+
+    // MARK: Emotions
+
+    /// Puts an emotion on the cat's face over whatever it is doing, by `w` from 0 to 1.
+    static func feel(_ p: inout CatPose, _ emotion: Emotion, _ w: CGFloat, at t: Double) {
+        func toward(_ k: WritableKeyPath<CatPose, CGFloat>, _ v: CGFloat) { p[keyPath: k] += (v - p[keyPath: k]) * w }
+        p.smile *= 1 - w
+        switch emotion {
+        case .grumpy:
+            toward(\.brows, 0.55)
+            toward(\.frown, 1)
+            p.eyes = min(p.eyes, 1 - 0.42 * w) // heavy lids
+            p.earL += 12 * w
+            p.earR += 12 * w
+        case .bored:
+            let yawn = pulse(t, every: 9, length: 1.8, offset: 4)
+            toward(\.frown, 0.12) // flat
+            p.eyes = min(p.eyes, 1 - (0.5 + 0.5 * yawn) * w)
+            p.mouth = max(p.mouth, 0.8 * yawn * w)
+            p.look = mix(p.look, CGPoint(x: 0.7, y: -0.5), w)
+            p.headTilt += 9 * w
+            p.earL += 16 * w
+            p.earR += 10 * w
+        case .sad:
+            toward(\.brows, -1)
+            toward(\.frown, 1)
+            p.look = mix(p.look, CGPoint(x: 0, y: 0.7), w)
+            p.earL += 34 * w // drooping
+            p.earR += 34 * w
+            p.head.y += 3 * w
+            p.tear = w
+            p.tearAge = CGFloat((t / 1.4).truncatingRemainder(dividingBy: 1))
+        case .angry:
+            toward(\.brows, 1)
+            toward(\.frown, 1)
+            p.earL += 28 * w
+            p.earR += 28 * w
+            p.vein = max(p.vein, w)
+            p.flush = w
+            p.head.x += CGFloat(sin(t * 38)) * 1.2 * w // shaking with rage
+        }
     }
 
     // MARK: Grumpy

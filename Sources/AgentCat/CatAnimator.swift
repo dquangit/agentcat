@@ -53,6 +53,17 @@ final class CatAnimator {
         }
     }
 
+    @ObservationIgnored private var feeling: (emotion: Emotion, since: Date)?
+    @ObservationIgnored private var fading: (emotion: Emotion, since: Date)?
+    private static let feelBlend: TimeInterval = 0.6
+
+    /// Puts an emotion on the cat's face, or takes it off with nil. It comes and goes gradually.
+    func feel(_ emotion: Emotion?, at now: Date = .now) {
+        guard emotion != feeling?.emotion else { return }
+        if let feeling { fading = (feeling.emotion, now) }
+        feeling = emotion.map { ($0, now) }
+    }
+
     /// A little hop, for clicks while the cat is busy.
     func poke(at now: Date = .now) { pokedAt = now }
 
@@ -60,7 +71,11 @@ final class CatAnimator {
     func clock(at now: Date) -> Double { still ? 0.8 : now.timeIntervalSince(born) }
 
     func pose(at now: Date) -> CatPose {
-        if still { return Poses.pose(for: act, at: 0.8) }
+        if still {
+            var pose = Poses.pose(for: act, at: 0.8)
+            if let feeling { Poses.feel(&pose, feeling.emotion, 1, at: 0.8) }
+            return pose
+        }
         let t = max(0, now.timeIntervalSince(startedAt))
         var target = Poses.pose(for: act, at: t + offset)
         if act != .mood(.sleeping), t < 1.2 { // land in the new pose with a springy wobble
@@ -71,7 +86,14 @@ final class CatAnimator {
             target.lift += sin(poke / 0.6 * .pi) * 14
             target.stretch += CGFloat(sin(poke / 0.3 * .pi)) * 0.06
         }
-        return CatPose.mix(previous, target, Poses.ease(t / Self.blend))
+        var pose = CatPose.mix(previous, target, Poses.ease(t / Self.blend))
+        let clock = clock(at: now)
+        if let fading {
+            let w = 1 - Poses.ease(now.timeIntervalSince(fading.since) / Self.feelBlend)
+            if w > 0 { Poses.feel(&pose, fading.emotion, w, at: clock) }
+        }
+        if let feeling { Poses.feel(&pose, feeling.emotion, Poses.ease(now.timeIntervalSince(feeling.since) / Self.feelBlend), at: clock) }
+        return pose
     }
 
     /// Sleeping is slow, so it needs fewer frames.

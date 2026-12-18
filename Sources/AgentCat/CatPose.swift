@@ -57,6 +57,10 @@ struct CatPose {
     var tree: CGFloat = 0
     var questionAt = CGPoint(x: 166, y: 34)
     var vein: CGFloat = 0 // anger mark
+    var tear: CGFloat = 0, tearAge: CGFloat = 0, flush: CGFloat = 0
+    var post: CGFloat = 0, marks: CGFloat = 0 // scratching post, and claw marks on it
+    var table: CGFloat = 0, cup: CGFloat = 0, cupAt = CGPoint(x: 160, y: 128), cupTilt: CGFloat = 0
+    var spill: CGFloat = 0, splash: CGFloat = 0
 
     static func mix(_ a: CatPose, _ b: CatPose, _ t: CGFloat) -> CatPose {
         if t >= 1 { return b }
@@ -68,10 +72,11 @@ struct CatPose {
                   \.goggles, \.glasses, \.book, \.mug, \.box, \.thought, \.bulb, \.dream, \.zzz, \.alert, \.question,
                   \.flaskTilt, \.mugTilt, \.page, \.puff, \.puffAge, \.confetti, \.confettiAge, \.yarn, \.butterfly,
                   \.bowl, \.food, \.bug, \.bugWings, \.tree, \.armsBehind,
-                  \.legs, \.facing, \.brows, \.frown, \.vein] { num(k) }
+                  \.legs, \.facing, \.brows, \.frown, \.vein, \.tear, \.tearAge, \.flush,
+                  \.post, \.marks, \.table, \.cup, \.cupTilt, \.spill, \.splash] { num(k) }
         for k in [\CatPose.head, \.look, \.shoulderL, \.shoulderR, \.pawL, \.pawR, \.tail0, \.tail1, \.tail2, \.tail3,
                   \.yarnAt, \.butterflyAt, \.bugAt, \.questionAt,
-                  \.hipL, \.hipR, \.footL, \.footR] { point(k) }
+                  \.hipL, \.hipR, \.footL, \.footR, \.cupAt] { point(k) }
         return r
     }
 }

@@ -201,6 +201,78 @@ enum Props {
         text("!", size: 34, .white, halo: 0, at: CGPoint(x: 0, y: -30.5), c)
     }
 
+    /// A sisal scratching post on the left, scored by `marks`.
+    static func post(_ p: CatPose, _ c: GraphicsContext) {
+        let rope = Color(red: 0.86, green: 0.73, blue: 0.52), carpet = Color(red: 0.55, green: 0.62, blue: 0.80)
+        CatRig.shape(Path(roundedRect: CGRect(x: 6, y: 168, width: 56, height: 12), cornerRadius: 5), carpet, c, line: 2.6)
+        let pole = CGRect(x: 21, y: 48, width: 26, height: 122)
+        CatRig.shape(Path(pole), rope, c, line: 2.6)
+        var inside = c
+        inside.clip(to: Path(pole))
+        for y in stride(from: pole.minY + 4, to: pole.maxY, by: 7) {
+            var turn = Path()
+            turn.move(to: CGPoint(x: pole.minX, y: y + 2))
+            turn.addLine(to: CGPoint(x: pole.maxX, y: y - 2))
+            inside.stroke(turn, with: .color(Palette.line.opacity(0.25)), lineWidth: 1.6)
+        }
+        if p.marks > 0 { // frayed claw lines
+            for i in 0..<4 {
+                let x = pole.minX + 6 + CGFloat(i) * 5
+                var mark = Path()
+                mark.move(to: CGPoint(x: x, y: 74 + CGFloat(i % 2) * 6))
+                mark.addLine(to: CGPoint(x: x + 1, y: 74 + CGFloat(i % 2) * 6 + 40 * p.marks))
+                inside.stroke(mark, with: .color(Color(red: 0.98, green: 0.92, blue: 0.80)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+            }
+        }
+        CatRig.shape(Path(roundedRect: CGRect(x: 12, y: 40, width: 44, height: 11), cornerRadius: 4), carpet, c, line: 2.6)
+    }
+
+    /// A small side table on the right.
+    static func table(_ c: GraphicsContext) {
+        let wood = Color(red: 0.72, green: 0.50, blue: 0.32)
+        for x in [CGFloat(136), 176] { CatRig.shape(Path(roundedRect: CGRect(x: x, y: 132, width: 8, height: 47), cornerRadius: 2), wood, c, line: 2.4) }
+        CatRig.shape(Path(roundedRect: CGRect(x: 128, y: 126, width: 62, height: 8), cornerRadius: 3), wood, c, line: 2.6)
+    }
+
+    /// A coffee cup standing at `cupAt` (the middle of its base), tipped by `cupTilt` degrees.
+    static func cup(_ p: CatPose, _ t: Double, _ outer: GraphicsContext) {
+        var c = outer
+        c.translateBy(x: p.cupAt.x, y: p.cupAt.y)
+        c.rotate(by: .degrees(p.cupTilt))
+        if p.cupTilt < 10 {
+            for i in 0..<2 {
+                let x = CGFloat((t * 0.6 + Double(i) * 0.5).truncatingRemainder(dividingBy: 1))
+                var steam = Path()
+                let sx = CGFloat(i) * 8 - 4, sy = -28 - x * 12
+                steam.move(to: CGPoint(x: sx, y: sy))
+                steam.addQuadCurve(to: CGPoint(x: sx, y: sy - 9), control: CGPoint(x: sx + 5, y: sy - 4))
+                CatRig.faded(c, sin(x * .pi) * 0.8).stroke(steam, with: .color(.white), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            }
+        }
+        let teal = Color(red: 0.40, green: 0.76, blue: 0.77)
+        // The handle turns away as the cup rolls over: lying down with it showing, the cup looks like a bag
+        let handle = CatRig.faded(c, max(0, 1 - p.cupTilt / 50))
+        handle.stroke(CatRig.ellipse(-12, -13, 12, 12), with: .color(Palette.line), lineWidth: 6)
+        handle.stroke(CatRig.ellipse(-12, -13, 12, 12), with: .color(teal), lineWidth: 2)
+        CatRig.shape(Path(roundedRect: CGRect(x: -10, y: -27, width: 20, height: 27), cornerRadius: 4), teal, c, line: 2.6)
+        // The rim: coffee seen from above while it stands, the open end once it lies on its side
+        CatRig.shape(CatRig.ellipse(0, -27, 20, 7), Color(red: 0.42, green: 0.25, blue: 0.14), c, line: 2.2)
+    }
+
+    /// Spilt coffee on the floor, spreading with `spill`, and drops flying for a moment as it lands.
+    static func spill(_ p: CatPose, _ c: GraphicsContext) {
+        let coffee = Color(red: 0.45, green: 0.27, blue: 0.14)
+        let w = 42 * p.spill
+        CatRig.shape(CatRig.ellipse(196, 176, w, 10 * p.spill), coffee, c, line: 2.2)
+        c.fill(CatRig.ellipse(200, 175, w * 0.3, 2.6 * p.spill), with: .color(.white.opacity(0.35)))
+        guard p.splash > 0, p.splash < 1 else { return }
+        for (dx, rise) in [(CGFloat(-16), CGFloat(22)), (-6, 30), (8, 28), (16, 18)] {
+            let a = p.splash
+            let drop = CGPoint(x: 196 + dx * a, y: 174 - rise * sin(a * .pi))
+            CatRig.faded(c, 1 - a * 0.7).fill(CatRig.ellipse(drop.x, drop.y, 4.5, 4.5), with: .color(coffee))
+        }
+    }
+
     /// The cartoon anger mark: four strokes bending in towards the middle.
     static func vein(_ t: Double, _ outer: GraphicsContext) {
         var c = outer
