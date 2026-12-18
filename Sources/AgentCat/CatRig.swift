@@ -214,6 +214,14 @@ enum CatRig {
         }
         inside.fill(ellipse(-9, 20, 26, 22), with: .color(coat.light))
         inside.fill(ellipse(9, 20, 26, 22), with: .color(coat.light))
+        if coat.hasGoatee {
+            var goatee = Path()
+            goatee.move(to: CGPoint(x: -8, y: 25.5))
+            goatee.addQuadCurve(to: CGPoint(x: 8, y: 25.5), control: CGPoint(x: 0, y: 23))
+            goatee.addQuadCurve(to: CGPoint(x: 0, y: 31), control: CGPoint(x: 7, y: 30.5))
+            goatee.addQuadCurve(to: CGPoint(x: -8, y: 25.5), control: CGPoint(x: -7, y: 30.5))
+            inside.fill(goatee, with: .color(coat.fur))
+        }
         c.stroke(skull, with: .color(coat.line), lineWidth: lineWidth)
 
         face(p, coat, c)

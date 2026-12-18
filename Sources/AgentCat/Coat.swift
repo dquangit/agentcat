@@ -31,6 +31,8 @@ enum Coat: String, CaseIterable {
     var hasBlaze: Bool { self == .tuxedo }
     /// A mole on the muzzle, on the cat's right: the viewer's left.
     var hasMole: Bool { self == .tuxedo }
+    /// A black patch on the white chin, just under the mouth.
+    var hasGoatee: Bool { self == .tuxedo }
 
     /// A calico's orange and black patches over white.
     var patches: (warm: Color, dark: Color)? {
