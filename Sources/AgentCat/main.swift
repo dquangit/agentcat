@@ -2,7 +2,8 @@ import AppKit
 
 if let flag = CommandLine.arguments.firstIndex(of: "--snapshots"), flag + 1 < CommandLine.arguments.count {
     Snapshots.write(toFolder: CommandLine.arguments[flag + 1], acts: Act.all,
-                    coat: CommandLine.arguments.contains("--tuxedo") ? .tuxedo : .orange,
+                    coat: CommandLine.arguments.contains("--tuxedo") ? .tuxedo
+                        : CommandLine.arguments.contains("--calico") ? .calico : .orange,
                     dark: CommandLine.arguments.contains("--dark"))
     exit(0)
 }

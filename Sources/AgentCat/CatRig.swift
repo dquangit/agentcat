@@ -100,6 +100,11 @@ enum CatRig {
 
         var inside = c
         inside.clip(to: path)
+        if let patch = coat.patches {
+            inside.fill(ellipse(x - half * 0.75, top + p.bodyH * 0.45, p.bodyW * 0.6, p.bodyH * 0.6), with: .color(patch.warm))
+            inside.fill(ellipse(x + half * 0.55, top + p.bodyH * 0.12, p.bodyW * 0.55, p.bodyH * 0.5), with: .color(patch.dark))
+            inside.fill(ellipse(x + half * 0.9, top + p.bodyH * 0.6, p.bodyW * 0.3, p.bodyH * 0.35), with: .color(patch.warm))
+        }
         faded(inside, p.belly).fill(ellipse(x, bottom - p.bodyH * 0.26, p.bodyW * 0.56, p.bodyH * 0.72), with: .color(coat.light))
         // Back stripes, visible when curled up
         let back = faded(inside, 1 - p.belly)
@@ -126,8 +131,8 @@ enum CatRig {
             c.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: cap))
         }
         stroke(path, coat.line, 17 + lineWidth)
-        stroke(path, coat.fur, 14)
-        if let color = coat.stripe { for i in 0..<3 {
+        stroke(path, coat.tail, 14)
+        if let color = coat.tailBands { for i in 0..<3 {
             let at = 0.34 + CGFloat(i) * 0.16
             stroke(path.trimmedPath(from: at, to: at + 0.05), color, 14, .butt)
         } }
@@ -191,6 +196,10 @@ enum CatRig {
             }
         }
         }
+        if let patch = coat.patches {
+            inside.fill(ellipse(-30, -14, 52, 50), with: .color(patch.warm)) // round the left eye
+            inside.fill(ellipse(26, -33, 54, 32), with: .color(patch.dark)) // above the right eye, which would vanish in it
+        }
         if coat.hasBlaze {
             var blaze = Path()
             blaze.move(to: CGPoint(x: 0, y: -27))
@@ -222,7 +231,7 @@ enum CatRig {
             e.closeSubpath()
             return e
         }
-        shape(triangle(1, 0), coat.fur, c, ink: coat.line)
+        shape(triangle(1, 0), coat.ear(left: side < 0), c, ink: coat.line)
         c.fill(triangle(0.58, -3), with: .color(Palette.pink.opacity(0.85)))
     }
 
