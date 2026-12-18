@@ -61,6 +61,7 @@ struct CatPose {
     var post: CGFloat = 0, marks: CGFloat = 0 // scratching post, and claw marks on it
     var table: CGFloat = 0, cup: CGFloat = 0, cupAt = CGPoint(x: 160, y: 128), cupTilt: CGFloat = 0
     var spill: CGFloat = 0, splash: CGFloat = 0
+    var meow: CGFloat = 0, dontTouch: CGFloat = 0 // speech bubbles
 
     static func mix(_ a: CatPose, _ b: CatPose, _ t: CGFloat) -> CatPose {
         if t >= 1 { return b }
@@ -73,7 +74,7 @@ struct CatPose {
                   \.flaskTilt, \.mugTilt, \.page, \.puff, \.puffAge, \.confetti, \.confettiAge, \.yarn, \.butterfly,
                   \.bowl, \.food, \.bug, \.bugWings, \.tree, \.armsBehind,
                   \.legs, \.facing, \.brows, \.frown, \.vein, \.tear, \.tearAge, \.flush,
-                  \.post, \.marks, \.table, \.cup, \.cupTilt, \.spill, \.splash] { num(k) }
+                  \.post, \.marks, \.table, \.cup, \.cupTilt, \.spill, \.splash, \.meow, \.dontTouch] { num(k) }
         for k in [\CatPose.head, \.look, \.shoulderL, \.shoulderR, \.pawL, \.pawR, \.tail0, \.tail1, \.tail2, \.tail3,
                   \.yarnAt, \.butterflyAt, \.bugAt, \.questionAt,
                   \.hipL, \.hipR, \.footL, \.footR, \.cupAt] { point(k) }

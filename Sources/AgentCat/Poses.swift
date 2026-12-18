@@ -5,8 +5,10 @@ import Foundation
 enum Act: Equatable {
     case mood(Mood)
     case idle(IdleAction)
-    /// Still asking for attention after a long wait, and not happy about it.
-    case grumpy
+    /// Still asking for attention after a long wait, angry and meowing about it.
+    case angry
+    /// Woken by a click: "Don't touch me!", then back to sleep.
+    case disturbed
 }
 
 /// One step of a routine: a pose as a function of the seconds since the step began.
@@ -29,7 +31,8 @@ enum Poses {
         case .mood(.reading): [Beat(length: 4.2, pose: scan), Beat(length: 1.1, pose: turnPage), Beat(length: 3, pose: scan), Beat(length: 1.8, pose: nod), Beat(length: 1.1, pose: turnPage)]
         case .mood(.needsYou): [Beat(length: 2.6, pose: waveHello), Beat(length: 1.8, pose: hopForAttention), Beat(length: 2, pose: plead)]
         case .mood(.done): [Beat(length: 2.2, pose: cheer), Beat(length: 3.8, pose: dance)]
-        case .grumpy: [Beat(length: 3.4, pose: glare), Beat(length: 2.6, pose: tapPaw), Beat(length: 2.6, pose: hmph), Beat(length: 2.2, pose: sideEye)]
+        case .disturbed: [Beat(length: 4.8, pose: disturbed)]
+        case .angry: [Beat(length: 3.4, pose: glare), Beat(length: 2.6, pose: tapPaw), Beat(length: 2.6, pose: hmph), Beat(length: 2.2, pose: sideEye)]
         case .idle(.stretch): [Beat(length: IdleAction.stretch.duration, pose: stretching)]
         case .idle(.groom): [Beat(length: 7, pose: grooming)]
         case .idle(.butterfly): [Beat(length: 9, pose: chasing)]
@@ -873,7 +876,8 @@ enum Poses {
         return p
     }
 
-    /// Looks at the cup, looks at you, taps it twice, and pushes it off the table. Then looks innocent.
+    /// Looks at the cup, looks at you, taps it twice, and pushes it off the table. Looks innocent, walks off
+    /// to the left as if nothing happened, and strolls back in from the right once the mess is gone.
     static func knockingOver(_ t: Double) -> CatPose {
         var p = sitting(t)
         for k in [\CatPose.tail0, \.tail1, \.tail2, \.tail3] { p[keyPath: k].x = 2 * p.bodyX - p[keyPath: k].x } // tail on the left, clear of the table
@@ -905,7 +909,7 @@ enum Poses {
         p.eyes = max(p.eyes, startle * 1.3)
         p.earL -= startle * 12
         p.earR -= startle * 12
-        let down = hold(t, 6.6, 8, edge: 0.3), innocent = hold(t, 8, 9.6, edge: 0.3)
+        let down = hold(t, 6.6, 8, edge: 0.3), innocent = hold(t, 8, 9.4, edge: 0.3)
         if t > 6.6 {
             p.look = CGPoint(x: down, y: down) // that's a mess
             p.eyes = 1 + innocent * 0.3
@@ -913,12 +917,45 @@ enum Poses {
             p.mouth = down * 0.15
         }
 
-        p.table = ramp(t, 0, 0.4) * (1 - ramp(t, 9.5, 10))
+        func steady(_ from: Double, _ to: Double) -> CGFloat { CGFloat(min(1, max(0, (t - from) / (to - from)))) }
+        var walker = standing(t)
+        // Coming back from the other side, as if it went round, it never has to turn and go thin
+        walker.shift = t > 13.2 ? 240 * (1 - steady(13.2, 14.8)) : -240 * steady(9.8, 12)
+        walk(&walker, t, 1)
+        walker.eyes = 0.55 // nothing to see here
+        walker.smile = 1
+        walker.headTilt = -6
+        p = CatPose.mix(p, walker, ramp(t, 9.2, 9.8) * (1 - ramp(t, 14.8, 15.5)))
+
+        p.table = ramp(t, 0, 0.4) * (1 - ramp(t, 12.4, 13.2))
         p.cup = p.table
         p.cupAt = cup
         p.cupTilt = tilt
         p.spill = landed ? ramp(t, 6, 7) : 0
         p.splash = landed ? CGFloat(min(1, (t - 6) / 0.6)) : 0
+        return p
+    }
+
+    /// Woken by a click: sits up cross, says "Don't touch me!", turns its nose up and lies back down.
+    static func disturbed(_ t: Double) -> CatPose {
+        let up = ramp(t, 0.1, 0.6), down = ramp(t, 3.7, 4.7)
+        var cross = sitting(t)
+        cross.brows = 0.85
+        cross.frown = 1
+        cross.eyes = 0.5
+        cross.look = .zero
+        cross.earL = 24
+        cross.earR = 24
+        let thump = pulse(t, every: 0.8, length: 0.3)
+        cross.tail2 = CGPoint(x: 176, y: 170 - thump * 14)
+        cross.tail3 = CGPoint(x: 196, y: 170 - thump * 26)
+        cross.dontTouch = hold(t, 0.6, 3.5, edge: 0.2)
+        let hmph = hold(t, 2.5, 3.8, edge: 0.3)
+        cross.headTilt = -12 * hmph
+        cross.head.x -= 6 * hmph
+        cross.eyes = 0.5 * (1 - hmph)
+        var p = CatPose.mix(sleeping(t), cross, up)
+        p = CatPose.mix(p, sleeping(t), down)
         return p
     }
 
@@ -984,6 +1021,13 @@ enum Poses {
         p.tail3 = CGPoint(x: 196, y: 170 - thump * 30)
         p.alert = 1
         p.vein = 1
+        p.flush = 1
+        p.head.x += CGFloat(sin(t * 38)) * 1.2 // shaking with rage
+        let meow = pulse(t, every: 2.4, length: 0.9, offset: 1.4) // and shouting about it
+        p.mouth = meow * 0.75
+        p.head.y -= meow * 3
+        p.meow = min(1, meow * 3)
+        p.alert = 1 - p.meow
         return p
     }
 

@@ -16,7 +16,7 @@ public enum IdleAction: String, Sendable, CaseIterable {
         case .zoomies: 7
         case .lieDown: 9
         case .scratch: 8.5
-        case .coffee: 10
+        case .coffee: 15.5
         }
     }
 }

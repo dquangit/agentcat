@@ -9,7 +9,7 @@ are doing.
 
 | State | When | The cat |
 |---|---|---|
-| Needs you | Permission request, question, or a turn that failed | Waves, hops and pleads under a red "!". Left waiting a minute, it gets grumpy: arms crossed, frowning, tapping a paw |
+| Needs you | Permission request, question, or a turn that failed | Waves, hops and pleads under a red "!". Left waiting a minute, it gets angry: arms crossed, red in the face, meowing at you until you answer |
 | Testing | `swift test`, `flutter test`, `pytest`, `npm test`… | Goggles and a bubbling flask, or a hunt for bugs |
 | Coding | File edits, builds and other commands | Types, sips coffee, peers at its laptop |
 | Reading | Reading, searching, web pages, `git status`, `rg`… | Glasses and a book |
@@ -19,7 +19,7 @@ are doing.
 
 Every 2–5 minutes of sleep it wakes up to do something: stretch, groom, eat, chase a butterfly,
 play with yarn, climb a tree (and get stuck), run around, stretch out on the floor, scratch its
-post, knock the coffee off the table, look around or hide in a box.
+post, knock the coffee off the table (and walk away from the mess), look around or hide in a box.
 
 It isn't always cheerful, either. Every few minutes it may turn grumpy, bored, sad or angry for a
 little while, whatever it's doing.
@@ -58,7 +58,8 @@ scripts/install-hooks.sh   # connects Claude Code and Codex
 ## Use
 
 - **Drag** to move the cat. **Hover** to see the project and state.
-- **Click** a sleeping cat for a random action. Click a waving cat to dismiss the alert.
+- **Click** a sleeping cat and it wakes up to tell you not to touch it, then goes back to sleep.
+  Click a waving cat to dismiss the alert.
 - **Right-click**, or use the paw in the menu bar, for sessions, hide, size, launch at login and quit.
 - **Cat** in that menu switches between the orange tabby, the tuxedo and the calico. New coats go in
   `Sources/AgentCat/Coat.swift`.

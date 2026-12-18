@@ -6,7 +6,7 @@ enum Props {
     private static let glyphs: [String: Path] = {
         let base = NSFont.systemFont(ofSize: 100, weight: .heavy)
         let font = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 100) } ?? base
-        return Dictionary(uniqueKeysWithValues: ["z", "Z", "{ }", "</>", ";", "!", "?"].map { label in
+        return Dictionary(uniqueKeysWithValues: ["z", "Z", "{ }", "</>", ";", "!", "?", "Meow!", "Don't touch me!"].map { label in
             let line = CTLineCreateWithAttributedString(NSAttributedString(string: label, attributes: [.font: font]))
             let outline = CGMutablePath()
             for run in CTLineGetGlyphRuns(line) as! [CTRun] {
@@ -185,6 +185,35 @@ enum Props {
         c.fill(CatRig.ellipse(173, 25, 7, 8), with: .color(.white.opacity(0.85)))
     }
 
+    /// "Meow!" shouted in the red attention bubble.
+    static func meow(_ t: Double, _ outer: GraphicsContext) {
+        var c = outer
+        let beat = CGFloat(abs(sin(t * 4.2)))
+        c.translateBy(x: 178, y: 62)
+        c.scaleBy(x: 0.96 + beat * 0.08, y: 0.96 + beat * 0.08)
+        c.rotate(by: .degrees(sin(t * 8.4) * 4))
+        var bubble = Path()
+        bubble.move(to: CGPoint(x: -22, y: 2))
+        bubble.addLine(to: CGPoint(x: -14, y: -14))
+        bubble.addLine(to: CGPoint(x: 0, y: -12))
+        bubble.closeSubpath()
+        bubble = bubble.union(Path(roundedRect: CGRect(x: -30, y: -44, width: 60, height: 33), cornerRadius: 13))
+        CatRig.shape(bubble, Color(red: 0.93, green: 0.30, blue: 0.28), c)
+        text("Meow!", size: 15, .white, halo: 0, at: CGPoint(x: 0, y: -27.5), c)
+    }
+
+    /// "Don't touch me!" in a speech bubble above the head.
+    static func dontTouch(_ outer: GraphicsContext) {
+        var bubble = Path()
+        bubble.move(to: CGPoint(x: 122, y: 44))
+        bubble.addLine(to: CGPoint(x: 128, y: 28))
+        bubble.addLine(to: CGPoint(x: 142, y: 28))
+        bubble.closeSubpath()
+        bubble = bubble.union(Path(roundedRect: CGRect(x: 88, y: 4, width: 128, height: 28), cornerRadius: 13))
+        CatRig.shape(bubble, .white, outer, line: 2.6)
+        text("Don't touch me!", size: 13.5, Palette.line, halo: 0, at: CGPoint(x: 152, y: 18), outer)
+    }
+
     static func alert(_ t: Double, _ outer: GraphicsContext) {
         var c = outer
         let beat = CGFloat(abs(sin(t * 4.2)))
@@ -263,8 +292,8 @@ enum Props {
     static func spill(_ p: CatPose, _ c: GraphicsContext) {
         let coffee = Color(red: 0.45, green: 0.27, blue: 0.14)
         let w = 42 * p.spill
-        CatRig.shape(CatRig.ellipse(196, 176, w, 10 * p.spill), coffee, c, line: 2.2)
-        c.fill(CatRig.ellipse(200, 175, w * 0.3, 2.6 * p.spill), with: .color(.white.opacity(0.35)))
+        CatRig.shape(CatRig.ellipse(194, 176, w, 10 * p.spill), coffee, c, line: 2.2)
+        c.fill(CatRig.ellipse(198, 175, w * 0.3, 2.6 * p.spill), with: .color(.white.opacity(0.35)))
         guard p.splash > 0, p.splash < 1 else { return }
         for (dx, rise) in [(CGFloat(-16), CGFloat(22)), (-6, 30), (8, 28), (16, 18)] {
             let a = p.splash

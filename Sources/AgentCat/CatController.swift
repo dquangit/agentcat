@@ -35,9 +35,10 @@ final class CatController {
         previewEmotion = emotion
         refresh()
     }
-    @ObservationIgnored private var idle: (action: IdleAction, until: Date)?
-    /// How long the cat asks nicely before it gets grumpy about it.
-    static let grumpyAfter: TimeInterval = 60
+    /// Something the sleeping cat is doing for a moment: an idle action, or telling you off for a click.
+    @ObservationIgnored private var idle: (act: Act, until: Date)?
+    /// How long the cat asks nicely before it gets angry about it.
+    static let angryAfter: TimeInterval = 60
     @ObservationIgnored private var waitingSince: Date?
     @ObservationIgnored private var source: DispatchSourceRead?
     @ObservationIgnored private var timer: Timer?
@@ -115,15 +116,17 @@ final class CatController {
             animator.poke()
         } else if display.mood == .needsYou {
             store.dismissAttention()
-        } else if display.mood == .sleeping, !animator.still {
-            begin(scheduler.pick(), at: .now)
+        } else if display.mood == .sleeping, idle == nil {
+            begin(.disturbed, at: .now)
         } else {
             animator.poke()
         }
         refresh()
     }
 
-    private func begin(_ action: IdleAction, at now: Date) { idle = (action, now + action.duration) }
+    private func begin(_ act: Act, at now: Date) {
+        idle = (act, now + Poses.routine(for: act).reduce(0) { $0 + $1.length })
+    }
 
     private func refresh() {
         let now = Date.now
@@ -145,11 +148,11 @@ final class CatController {
         let asleep = next.mood == .sleeping
         if !asleep || now >= idle?.until ?? .distantFuture { idle = nil }
         if idle == nil, let action = scheduler.tick(at: now, sleeping: asleep && !paused && !animator.still) {
-            begin(action, at: now)
+            begin(.idle(action), at: now)
         }
         waitingSince = next.mood == .needsYou ? waitingSince ?? now : nil
-        let grumpy = now.timeIntervalSince(waitingSince ?? now) >= Self.grumpyAfter
-        let act = idle.map { Act.idle($0.action) } ?? (grumpy ? .grumpy : .mood(next.mood))
+        let angry = now.timeIntervalSince(waitingSince ?? now) >= Self.angryAfter
+        let act = idle?.act ?? (angry ? .angry : .mood(next.mood))
         animator.play(act, at: now)
         let emotion = previewEmotion ?? emotions.tick(at: now)
         animator.feel(act.canFeel ? emotion : nil, at: now)

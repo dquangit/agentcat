@@ -140,7 +140,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             add("Live", #selector(pickPreview), on: controller.preview == nil, to: previews)
             for (index, (_, act)) in Act.all.enumerated() {
                 if index == 0 { previews.addItem(.sectionHeader(title: "Agent states")) }
-                if index == Mood.allCases.count + 1 { previews.addItem(.sectionHeader(title: "Idle actions")) }
+                if case .idle = act, index == Act.all.firstIndex(where: { if case .idle = $0.1 { true } else { false } }) {
+                    previews.addItem(.sectionHeader(title: "Idle actions"))
+                }
                 add(act.title, #selector(pickPreview), on: controller.preview == act, to: previews, value: index)
             }
             previews.addItem(.sectionHeader(title: "Emotions"))
@@ -217,14 +219,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 
 extension Act {
-    /// Every act: the agent states and grumpy first, then the idle actions.
-    static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + [("grumpy", Act.grumpy)]
+    /// Every act: the agent states, angry and disturbed first, then the idle actions.
+    static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + [("angry", Act.angry), ("disturbed", Act.disturbed)]
         + IdleAction.allCases.map { ($0.rawValue, Act.idle($0)) }
 
-    /// Whether a random emotion can show on top. Not asleep, celebrating, or already grumpy.
+    /// Whether a random emotion can show on top. Not asleep, celebrating, or already cross.
     var canFeel: Bool {
         switch self {
-        case .mood(.sleeping), .mood(.done), .grumpy: false
+        case .mood(.sleeping), .mood(.done), .angry, .disturbed: false
         default: true
         }
     }
@@ -233,7 +235,8 @@ extension Act {
         switch self {
         case .mood(.sleeping): "Sleeping"
         case .mood(let mood): mood.label
-        case .grumpy: "Grumpy"
+        case .angry: "Angry (kept waiting)"
+        case .disturbed: "Woken by a click"
         case .idle(.stretch): "Stretch"
         case .idle(.groom): "Groom"
         case .idle(.butterfly): "Chase a butterfly"
