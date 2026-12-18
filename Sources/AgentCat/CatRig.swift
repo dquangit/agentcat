@@ -31,7 +31,7 @@ enum CatRig {
         // and the near ones in front. Legs appear at once: half-faded legs look ghostly.
         let fours = p.legs > 0.5
         if fours {
-            limb(from: p.shoulderR, to: p.pawR, out: -5, coat, cat, shade: farShade)
+            limb(from: p.shoulderR, to: p.pawR, out: -5, coat, cat, shade: farShade, fur: coat.frontLeg(left: false))
             limb(from: p.hipL, to: p.footL, out: 4, coat, cat, shade: farShade)
         }
         body(p, coat, cat)
@@ -39,7 +39,7 @@ enum CatRig {
         if fours { limb(from: p.hipR, to: p.footR, out: 4, coat, cat) }
         if p.armsBehind > 0.5, !fours { arms(p, coat, cat) }
         head(p, coat, cat)
-        if fours { limb(from: p.shoulderL, to: p.pawL, out: -5, coat, cat) }
+        if fours { limb(from: p.shoulderL, to: p.pawL, out: -5, coat, cat, fur: coat.frontLeg(left: true)) }
         else if p.armsBehind <= 0.5 { arms(p, coat, cat) }
         if p.mug > 0 { Props.mug(p, coat, t, faded(cat, p.mug)) }
 
@@ -144,8 +144,8 @@ enum CatRig {
     }
 
     private static func arms(_ p: CatPose, _ coat: Coat, _ c: GraphicsContext) {
-        for (shoulder, paw) in [(p.shoulderL, p.pawL), (p.shoulderR, p.pawR)] {
-            limb(from: shoulder, to: paw, out: shoulder.x < p.bodyX ? -5 : 5, coat, c)
+        for (shoulder, paw, left) in [(p.shoulderL, p.pawL, true), (p.shoulderR, p.pawR, false)] {
+            limb(from: shoulder, to: paw, out: shoulder.x < p.bodyX ? -5 : 5, coat, c, fur: coat.frontLeg(left: left))
         }
     }
 
@@ -153,8 +153,8 @@ enum CatRig {
     private static let farShade = 0.14
 
     private static func limb(from top: CGPoint, to paw: CGPoint, out: CGFloat, _ coat: Coat, _ c: GraphicsContext,
-                             shade: Double = 0) {
-        let fur = coat.fur.mix(with: .black, by: shade), light = coat.light.mix(with: .black, by: shade)
+                             shade: Double = 0, fur color: Color? = nil) {
+        let fur = (color ?? coat.fur).mix(with: .black, by: shade), light = coat.light.mix(with: .black, by: shade)
         var path = Path()
         path.move(to: top)
         path.addQuadCurve(to: paw, control: CGPoint(x: (top.x + paw.x) / 2 + out, y: (top.y + paw.y) / 2 + 4))

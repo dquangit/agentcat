@@ -36,8 +36,10 @@ enum Coat: String, CaseIterable {
     var patches: (warm: Color, dark: Color)? {
         self == .calico ? (Color(red: 0.95, green: 0.60, blue: 0.27), Color(red: 0.23, green: 0.22, blue: 0.26)) : nil
     }
-    /// The left ear is in the orange patch and the right one in the black, on a calico.
+    /// On a calico, the ear and front leg on the viewer's left are orange and those on the right black
+    /// (the cat's own left). Paws stay white.
     func ear(left: Bool) -> Color { patches.map { left ? $0.warm : $0.dark } ?? fur }
+    func frontLeg(left: Bool) -> Color { ear(left: left) }
     var tail: Color { patches?.dark ?? fur }
     var tailBands: Color? { patches?.warm ?? stripe }
 }
