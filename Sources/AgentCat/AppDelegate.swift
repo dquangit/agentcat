@@ -33,6 +33,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         set { defaults.set(newValue, forKey: "hidden") }
     }
 
+    private var celebratesHolidays: Bool {
+        get { defaults.object(forKey: "holidays") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "holidays") }
+    }
+
+    /// Not shown until the user picks a tradition.
+    private var lunarTradition: LunarFestival.Tradition? {
+        get { defaults.string(forKey: "lunarFestivals").flatMap(LunarFestival.Tradition.init) }
+        set { defaults.set(newValue?.rawValue, forKey: "lunarFestivals") }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "pawprint.fill", accessibilityDescription: "AgentCat")
@@ -40,6 +51,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
 
         controller.look.coat = defaults.string(forKey: "coat").flatMap(Coat.init) ?? .orange
+        controller.celebrates = celebratesHolidays
+        controller.lunarTradition = lunarTradition
         showCat()
         restorePosition()
         updateVisibility()
@@ -137,6 +150,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if Self.devMode {
             let previews = NSMenu()
+            previews.addItem(.sectionHeader(title: "Seasons"))
+            for (index, (title, season)) in Self.seasons.enumerated() {
+                add(title, #selector(pickSeason), on: controller.previewSeason == season, to: previews, value: index)
+            }
             add("Live", #selector(pickPreview), on: controller.preview == nil, to: previews)
             for (index, (_, act)) in Act.all.enumerated() {
                 if index == 0 { previews.addItem(.sectionHeader(title: "Agent states")) }
@@ -160,6 +177,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let sizes = NSMenu()
         for option in Size.allCases { add(option.rawValue, #selector(pickSize), on: option == size, to: sizes, value: option.rawValue) }
         addSubmenu("Size", sizes)
+        if Season.current(at: .now) != nil { add("Holiday Themes", #selector(toggleHolidays), on: celebratesHolidays) }
+        let lunar = NSMenu()
+        lunar.autoenablesItems = false
+        add("Not Showing", #selector(pickLunar), on: lunarTradition == nil, to: lunar)
+        for option in LunarFestival.Tradition.allCases {
+            add(option.title, #selector(pickLunar), on: option == lunarTradition, to: lunar, value: option.rawValue)
+        }
+        if let lunarTradition { // picking one changes nothing until its day, so say when that is
+            lunar.addItem(.separator())
+            for kind in LunarFestival.Kind.allCases {
+                let days = LunarFestival.next(kind, lunarTradition, at: .now).days()
+                add("\(lunarTradition.name(of: kind)): \((days.lowerBound..<days.upperBound).formatted(date: .long, time: .omitted))", nil, to: lunar)
+            }
+        }
+        addSubmenu("Lunar Festivals", lunar)
         add("Launch at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
         add("Quit AgentCat", #selector(quit))
@@ -175,7 +207,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.showPreviewEmotion(emotion == controller.previewEmotion ? nil : emotion)
     }
 
+    /// The seasons to preview, each as it will next come round.
+    private static var seasons: [(String, Season)] {
+        let year = Calendar(identifier: .gregorian).component(.year, from: .now)
+        return [("Christmas", .christmas), ("New Year", .newYear(year + 1)), ("Cat Day", .catDay), ("Halloween", .halloween)]
+            + LunarFestival.Kind.allCases.flatMap { kind in
+                LunarFestival.Tradition.allCases.map { ($0.name(of: kind), .lunar(.next(kind, $0, at: .now))) }
+            }
+    }
+
+    /// Picking the season that is on goes back to the real date.
+    @objc private func pickSeason(_ item: NSMenuItem) {
+        guard let index = item.representedObject as? Int else { return }
+        let season = Self.seasons[index].1
+        controller.previewSeason = season == controller.previewSeason ? nil : season
+    }
+
     @objc private func toggleHidden() { hidden.toggle(); updateVisibility() }
+    @objc private func toggleHolidays() {
+        celebratesHolidays.toggle()
+        controller.celebrates = celebratesHolidays
+    }
+    @objc private func pickLunar(_ item: NSMenuItem) {
+        lunarTradition = (item.representedObject as? String).flatMap(LunarFestival.Tradition.init)
+        controller.lunarTradition = lunarTradition
+    }
     @objc private func quit() { NSApp.terminate(nil) }
 
     @objc private func pickCoat(_ item: NSMenuItem) {
@@ -218,15 +274,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
+extension LunarFestival.Tradition {
+    var title: String { self == .chinese ? "Chinese" : "Vietnamese" }
+
+    func name(of kind: LunarFestival.Kind) -> String {
+        switch (kind, self) {
+        case (.newYear, .chinese): "Chinese New Year"
+        case (.newYear, .vietnamese): "Tết"
+        case (.midAutumn, .chinese): "Mid-Autumn Festival"
+        case (.midAutumn, .vietnamese): "Tết Trung Thu"
+        }
+    }
+}
+
 extension Act {
-    /// Every act: the agent states, angry and disturbed first, then the idle actions.
-    static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + [("angry", Act.angry), ("disturbed", Act.disturbed)]
+    /// Every act: the agent states, angry and what clicks lead to, then the idle actions.
+    static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + [("angry", Act.angry), ("disturbed", Act.disturbed),
+                                                                ("provoked", Act.provoked), ("fleeing", Act.fleeing),
+                                                                ("returning", Act.returning)]
         + IdleAction.allCases.map { ($0.rawValue, Act.idle($0)) }
 
     /// Whether a random emotion can show on top. Not asleep, celebrating, or already cross.
     var canFeel: Bool {
         switch self {
-        case .mood(.sleeping), .mood(.done), .angry, .disturbed: false
+        case .mood(.sleeping), .mood(.done), .angry, .disturbed, .provoked, .fleeing, .gone, .returning: false
         default: true
         }
     }
@@ -237,6 +308,10 @@ extension Act {
         case .mood(let mood): mood.label
         case .angry: "Angry (kept waiting)"
         case .disturbed: "Woken by a click"
+        case .provoked: "Clicked too much"
+        case .fleeing: "Run away"
+        case .gone: "Away"
+        case .returning: "Come back"
         case .idle(.stretch): "Stretch"
         case .idle(.groom): "Groom"
         case .idle(.butterfly): "Chase a butterfly"

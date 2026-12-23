@@ -24,7 +24,7 @@ final class CatAnimator {
 
     func play(_ next: Act, at now: Date = .now, restart: Bool = false) {
         guard restart || next != act else { return }
-        previous = pose(at: now)
+        previous = next == .returning ? Poses.pose(for: next, at: 0) : pose(at: now) // it left by the other side
         startedAt = now
         offset = Poses.randomStart(for: next)
         act = next
@@ -72,7 +72,7 @@ final class CatAnimator {
 
     func pose(at now: Date) -> CatPose {
         if still {
-            var pose = Poses.pose(for: act, at: 0.8)
+            var pose = Poses.pose(for: act, at: act == .returning ? Poses.returningLength - 0.4 : 0.8)
             if let feeling { Poses.feel(&pose, feeling.emotion, 1, at: 0.8) }
             return pose
         }
@@ -96,6 +96,6 @@ final class CatAnimator {
         return pose
     }
 
-    /// Sleeping is slow, so it needs fewer frames.
-    var frameInterval: Double { still ? 1 : act == .mood(.sleeping) ? 1 / 12 : 1 / 30 }
+    /// Sleeping is slow, so it needs fewer frames, and with the cat gone there is nothing to see.
+    var frameInterval: Double { still || act == .gone ? 1 : act == .mood(.sleeping) ? 1 / 12 : 1 / 30 }
 }
