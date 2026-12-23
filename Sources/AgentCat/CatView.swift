@@ -10,7 +10,7 @@ struct CatView: View {
     let scale: CGFloat
 
     var body: some View {
-        let animator = controller.animator, coat = controller.look.coat
+        let animator = controller.animator, coat = controller.look.coat, season = controller.look.season
         VStack(spacing: 0) {
             TimelineView(.animation(minimumInterval: animator.frameInterval, paused: controller.paused || !animator.drawsLive)) { timeline in
                 Canvas { context, canvas in
@@ -18,7 +18,7 @@ struct CatView: View {
                     // area changes. Too faint to show up, this keeps it constant.
                     context.fill(Path(CGRect(origin: .zero, size: canvas)), with: .color(.black.opacity(0.001)))
                     context.scaleBy(x: scale, y: scale)
-                    CatRig.draw(animator.pose(at: timeline.date), coat: coat, at: animator.clock(at: timeline.date), in: context)
+                    CatRig.draw(animator.pose(at: timeline.date), coat: coat, season: season, at: animator.clock(at: timeline.date), in: context)
                 }
             }
             .opacity(animator.drawsLive ? 1 : 0)
@@ -28,6 +28,7 @@ struct CatView: View {
                 }
             }
             .frame(width: CatPose.canvas.width * scale, height: CatPose.canvas.height * scale)
+            .background { if let season { SeasonView(season: season, scale: scale, still: animator.still) } }
             .overlay(alignment: .topLeading) { badge }
             Color.clear.frame(height: Self.labelHeight).overlay { label } // always takes its space, so the cat stays put
         }

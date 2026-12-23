@@ -10,7 +10,13 @@ if let flag = CommandLine.arguments.firstIndex(of: "--snapshots"), flag + 1 < Co
                     coat: CommandLine.arguments.contains("--tuxedo") ? .tuxedo
                         : CommandLine.arguments.contains("--calico") ? .calico : .orange,
                     dark: CommandLine.arguments.contains("--dark"),
-                    emotion: argument(after: "--emotion").flatMap(Emotion.init))
+                    emotion: argument(after: "--emotion").flatMap(Emotion.init),
+                    season: CommandLine.arguments.contains("--christmas") ? .christmas
+                        : CommandLine.arguments.contains("--new-year") ? .newYear(Calendar(identifier: .gregorian).component(.year, from: .now) + 1)
+                        : CommandLine.arguments.contains("--cat-day") ? .catDay
+                        : CommandLine.arguments.contains("--halloween") ? .halloween
+                        : argument(after: "--lunar").flatMap(LunarFestival.Tradition.init).map { .lunar(.next(.newYear, $0, at: .now)) }
+                        ?? argument(after: "--mid-autumn").flatMap(LunarFestival.Tradition.init).map { .lunar(.next(.midAutumn, $0, at: .now)) })
     exit(0)
 }
 

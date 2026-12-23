@@ -1,3 +1,4 @@
+import AgentCatCore
 import AppKit
 import SwiftUI
 
@@ -11,6 +12,7 @@ final class SleepFlipbook {
         var coat: Coat
         var scale: CGFloat
         var pixels: CGFloat // per point
+        var season: Season?
     }
 
     struct Track {
@@ -59,12 +61,13 @@ final class SleepFlipbook {
         let length = Poses.Breath.length
         var breaths: [Poses.Breath: [CGImage]] = [:]
         var catRect = CGRect.zero
+        let top: CGFloat = key.season == nil ? 82 : 60 // room for the hat
         for breath in [Poses.Breath.still, .flick, .dreamEnds, .twitch] {
-            guard let (rect, images) = await frames(CGRect(x: 0, y: 82, width: 200, height: 112), period: length, { t, c in
+            guard let (rect, images) = await frames(CGRect(x: 0, y: top, width: 200, height: 194 - top), period: length, { t, c in
                 var p = breath.pose(t)
                 p.zzz = 0
                 p.dream = 0
-                CatRig.draw(p, coat: key.coat, at: 0, in: c)
+                CatRig.draw(p, coat: key.coat, season: key.season, at: 0, in: c)
             }) else { return nil }
             catRect = rect
             breaths[breath] = images

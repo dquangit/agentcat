@@ -1,3 +1,4 @@
+import AgentCatCore
 import SwiftUI
 
 enum Palette {
@@ -9,7 +10,7 @@ enum Palette {
 enum CatRig {
     static let lineWidth: CGFloat = 3
 
-    static func draw(_ p: CatPose, coat: Coat, at t: Double, in c: GraphicsContext) {
+    static func draw(_ p: CatPose, coat: Coat, season: Season? = nil, at t: Double, in c: GraphicsContext) {
         shadow(p, c)
         if p.confetti > 0 { Props.confetti(p.confettiAge, faded(c, p.confetti)) } // bursts from behind the cat
         if p.box > 0 { Props.boxBack(faded(c, p.box)) }
@@ -38,7 +39,7 @@ enum CatRig {
         tail(p, coat, opacity: p.tailFront, cat)
         if fours { limb(from: p.hipR, to: p.footR, out: 4, coat, cat) }
         if p.armsBehind > 0.5, !fours { arms(p, coat, cat) }
-        head(p, coat, cat)
+        head(p, coat, season, cat)
         if fours { limb(from: p.shoulderL, to: p.pawL, out: -5, coat, cat, fur: coat.frontLeg(left: true)) }
         else if p.armsBehind <= 0.5 { arms(p, coat, cat) }
         if p.mug > 0 { Props.mug(p, coat, t, faded(cat, p.mug)) }
@@ -169,7 +170,7 @@ enum CatRig {
 
     // MARK: Head (drawn around its own centre)
 
-    private static func head(_ p: CatPose, _ coat: Coat, _ outer: GraphicsContext) {
+    private static func head(_ p: CatPose, _ coat: Coat, _ season: Season?, _ outer: GraphicsContext) {
         var c = outer
         c.translateBy(x: p.head.x, y: p.head.y)
         c.rotate(by: .degrees(p.headTilt))
@@ -227,6 +228,19 @@ enum CatRig {
         c.stroke(skull, with: .color(coat.line), lineWidth: lineWidth)
 
         face(p, coat, c)
+        switch season {
+        case .christmas: Props.santaHat(c)
+        case .newYear: Props.partyHat(c)
+        case .catDay: Props.crown(c)
+        case .halloween: Props.witchHat(c)
+        case .lunar(let festival):
+            switch (festival.kind, festival.tradition) {
+            case (.newYear, .vietnamese): Props.leafHat(c)
+            case (.newYear, .chinese): Props.silkCap(c)
+            case (.midAutumn, _): Props.rabbitEars(c)
+            }
+        case nil: break
+        }
         if p.goggles > 0 { Props.goggles(faded(c, p.goggles)) }
         if p.glasses > 0 { Props.glasses(faded(c, p.glasses)) }
     }

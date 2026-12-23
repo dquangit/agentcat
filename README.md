@@ -24,6 +24,17 @@ post, knock the coffee off the table (and walk away from the mess), look around 
 It isn't always cheerful, either. Every few minutes it may turn grumpy, bored, sad or angry for a
 little while, whatever it's doing.
 
+From December 20 to 31 it wears a Santa hat in falling snow, beside a little Christmas tree. From
+January 1 to 3 it wears a party hat under fireworks, beside a sign with the new year. On August 8,
+International Cat Day, it gets a crown and a fish cake, and from October 25 to 31 a witch's hat,
+pumpkins and bats. To skip them all, turn off **Holiday Themes** in the cat's menu, which is there on
+those days.
+
+It keeps Lunar New Year and the Mid-Autumn Festival too, once you pick **Chinese** or **Vietnamese** under
+**Lunar Festivals** in the menu. From ten days before to the tenth day of the new year it wears a silk cap or
+a nón lá by a tree in blossom, beside a sign with a wish. In the week up to the Mid-Autumn full moon it wears
+rabbit ears, with a lantern and mooncakes.
+
 With several sessions, the cat shows the most important one: needs you, then the latest working
 session, then done. A badge counts the busy sessions.
 
@@ -85,13 +96,13 @@ running, events are dropped.
 
 ```sh
 xcrun swift test                                             # unit tests
-xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of every pose; add --tuxedo, --calico, --dark or --emotion sad
+xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of every pose; add --tuxedo, --calico, --dark, --christmas, --new-year, --cat-day, --halloween, --lunar vietnamese, --mid-autumn vietnamese or --emotion sad
 xcrun swift run AgentCat --gif assets/agentcat.gif           # the animation above
 ```
 
 A debug build (`xcrun swift run AgentCat`), or the app started with `--dev`, adds **Preview** to
 the cat's menu: pick any state or idle action to play it, and **Live** to follow the agents
-again. Give a dev cat its own socket, `AGENTCAT_SOCKET=/tmp/dev.sock xcrun swift run AgentCat`,
+again. It can also show any season, whatever the date. Give a dev cat its own socket, `AGENTCAT_SOCKET=/tmp/dev.sock xcrun swift run AgentCat`,
 or it takes the agents' events away from your installed cat.
 
 Use `xcrun swift`, so that Xcode's toolchain is used even if another Swift comes first on your `PATH`.

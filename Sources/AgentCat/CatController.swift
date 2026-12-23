@@ -13,6 +13,21 @@ final class CatController {
     var look = SleepFlipbook.Key(coat: .orange, scale: 1, pixels: 2) {
         didSet { if look != oldValue { animator.wake() } }
     }
+    /// Whether the user wants the cat to dress up for the holidays, lunar festivals aside.
+    var celebrates = true { didSet { dressForSeason(at: .now) } }
+    /// Whose lunar festivals to show, or nil for neither.
+    var lunarTradition: LunarFestival.Tradition? { didSet { dressForSeason(at: .now) } }
+
+    /// In dev mode, a season picked from the menu, shown whatever the date and settings.
+    var previewSeason: Season? { didSet { dressForSeason(at: .now) } }
+
+    private func dressForSeason(at now: Date) {
+        var season = Season.current(at: now, lunar: lunarTradition)
+        if !celebrates, season == Season.current(at: now) { season = nil } // lunar festivals have their own setting
+        season = previewSeason ?? season
+        if season != look.season { look.season = season }
+    }
+
     /// True while the cat can't be seen, so nothing needs drawing.
     var paused = false
     /// In dev mode, an act picked from the menu plays in place of what the agents are doing.
@@ -101,7 +116,7 @@ final class CatController {
         let canvas = Canvas { [animator, look] c, _ in
             c.translateBy(x: reach - point.x, y: reach - point.y)
             c.scaleBy(x: look.scale, y: look.scale)
-            CatRig.draw(animator.pose(at: now), coat: look.coat, at: animator.clock(at: now), in: c)
+            CatRig.draw(animator.pose(at: now), coat: look.coat, season: look.season, at: animator.clock(at: now), in: c)
         }
         guard let image = ImageRenderer(content: canvas.frame(width: reach * 2, height: reach * 2)).cgImage else { return true }
         var alpha = [UInt8](repeating: 0, count: image.width * image.height)
@@ -130,6 +145,7 @@ final class CatController {
 
     private func refresh() {
         let now = Date.now
+        dressForSeason(at: now)
         if now >= nextPrune {
             store.prune(at: now, isAlive: ProcessTree.isAlive)
             nextPrune = now + 5

@@ -362,6 +362,149 @@ enum Props {
         }
     }
 
+    /// Sits between the ears, with the tip flopped over to one side.
+    static func santaHat(_ c: GraphicsContext) {
+        var cone = Path()
+        cone.move(to: CGPoint(x: -22, y: -33))
+        cone.addCurve(to: CGPoint(x: 6, y: -56), control1: CGPoint(x: -19, y: -47), control2: CGPoint(x: -8, y: -56))
+        cone.addQuadCurve(to: CGPoint(x: 31, y: -45), control: CGPoint(x: 23, y: -56))
+        cone.addLine(to: CGPoint(x: 20, y: -42))
+        cone.addQuadCurve(to: CGPoint(x: 22, y: -33), control: CGPoint(x: 22, y: -38))
+        cone.closeSubpath()
+        CatRig.shape(cone, Color(red: 0.86, green: 0.18, blue: 0.20), c)
+        let fluff = Color(red: 1, green: 0.99, blue: 0.97)
+        CatRig.shape(CatRig.ellipse(31, -44, 13, 13), fluff, c, line: 2.4)
+        CatRig.shape(Path(roundedRect: CGRect(x: -27, y: -39, width: 54, height: 12), cornerRadius: 6), fluff, c, line: 2.6)
+    }
+
+    /// A striped paper cone for New Year.
+    static func partyHat(_ c: GraphicsContext) {
+        var cone = Path()
+        cone.move(to: CGPoint(x: -18, y: -31))
+        cone.addLine(to: CGPoint(x: 0, y: -55))
+        cone.addLine(to: CGPoint(x: 18, y: -31))
+        cone.addQuadCurve(to: CGPoint(x: -18, y: -31), control: CGPoint(x: 0, y: -24))
+        cone.closeSubpath()
+        c.fill(cone, with: .color(Color(red: 0.55, green: 0.40, blue: 0.85)))
+        var inside = c
+        inside.clip(to: cone)
+        for x in [CGFloat(-20), -4, 12] {
+            var stripe = Path()
+            stripe.move(to: CGPoint(x: x, y: -22))
+            stripe.addLine(to: CGPoint(x: x + 20, y: -58))
+            inside.stroke(stripe, with: .color(Color(red: 0.40, green: 0.85, blue: 0.82)), lineWidth: 5)
+        }
+        c.stroke(cone, with: .color(Palette.line), style: StrokeStyle(lineWidth: CatRig.lineWidth, lineJoin: .round))
+        CatRig.shape(CatRig.ellipse(0, -53, 11, 11), Color(red: 1, green: 0.82, blue: 0.30), c, line: 2.4)
+    }
+
+    /// A gold crown, for International Cat Day.
+    static func crown(_ c: GraphicsContext) {
+        var crown = Path()
+        crown.move(to: CGPoint(x: -22, y: -28))
+        crown.addLines([CGPoint(x: -22, y: -28), CGPoint(x: -25, y: -48), CGPoint(x: -12, y: -40), CGPoint(x: 0, y: -53),
+                        CGPoint(x: 12, y: -40), CGPoint(x: 25, y: -48), CGPoint(x: 22, y: -28)])
+        crown.addQuadCurve(to: CGPoint(x: -22, y: -28), control: CGPoint(x: 0, y: -34))
+        crown.closeSubpath()
+        CatRig.shape(crown, Color(red: 1, green: 0.82, blue: 0.27), c)
+        let ruby = Color(red: 0.90, green: 0.27, blue: 0.35), sapphire = Color(red: 0.36, green: 0.62, blue: 0.93)
+        for (x, y, color) in [(CGFloat(-13), CGFloat(-34), sapphire), (0, -37, ruby), (13, -34, sapphire)] {
+            CatRig.shape(CatRig.ellipse(x, y, 6.5, 6.5), color, c, line: 1.6)
+        }
+        for (x, y) in [(CGFloat(-25), CGFloat(-49)), (0, -53), (25, -49)] {
+            CatRig.shape(CatRig.ellipse(x, y, 6, 6), Color(red: 1, green: 0.93, blue: 0.62), c, line: 1.8)
+        }
+    }
+
+    /// A witch's hat with a crooked tip, for Halloween.
+    static func witchHat(_ c: GraphicsContext) {
+        let cloth = Color(red: 0.42, green: 0.28, blue: 0.62)
+        CatRig.shape(CatRig.ellipse(0, -31, 76, 13), cloth, c)
+        var cone = Path()
+        cone.move(to: CGPoint(x: -20, y: -32))
+        cone.addQuadCurve(to: CGPoint(x: -3, y: -56), control: CGPoint(x: -12, y: -48))
+        cone.addQuadCurve(to: CGPoint(x: 21, y: -51), control: CGPoint(x: 8, y: -60))
+        cone.addQuadCurve(to: CGPoint(x: 12, y: -47), control: CGPoint(x: 14, y: -52))
+        cone.addQuadCurve(to: CGPoint(x: 20, y: -32), control: CGPoint(x: 15, y: -40))
+        cone.addQuadCurve(to: CGPoint(x: -20, y: -32), control: CGPoint(x: 0, y: -27))
+        cone.closeSubpath()
+        c.fill(cone, with: .color(cloth))
+        var inside = c
+        inside.clip(to: cone)
+        var band = Path()
+        band.move(to: CGPoint(x: -24, y: -35))
+        band.addQuadCurve(to: CGPoint(x: 24, y: -35), control: CGPoint(x: 0, y: -30))
+        inside.stroke(band, with: .color(Color(red: 0.98, green: 0.58, blue: 0.18)), lineWidth: 6)
+        c.stroke(cone, with: .color(Palette.line), style: StrokeStyle(lineWidth: CatRig.lineWidth, lineJoin: .round))
+        c.stroke(Path(roundedRect: CGRect(x: -4, y: -36.5, width: 8, height: 7), cornerRadius: 1.5), with: .color(Color(red: 1, green: 0.86, blue: 0.36)), lineWidth: 2)
+    }
+
+    /// A headband with the ears of the rabbit in the moon, for the Mid-Autumn Festival.
+    static func rabbitEars(_ c: GraphicsContext) {
+        let white = Color(red: 1, green: 0.99, blue: 0.97)
+        for side in [CGFloat(-1), 1] {
+            var ear = c
+            ear.translateBy(x: side * 9, y: -34)
+            ear.rotate(by: .degrees(Double(side) * 8))
+            CatRig.shape(CatRig.ellipse(0, -10, 13, 27), white, ear, line: 2.6)
+            ear.fill(CatRig.ellipse(0, -9, 5.5, 17), with: .color(Palette.pink.opacity(0.85)))
+        }
+        var band = Path()
+        band.move(to: CGPoint(x: -27, y: -27))
+        band.addQuadCurve(to: CGPoint(x: 27, y: -27), control: CGPoint(x: 0, y: -41))
+        c.stroke(band, with: .color(Palette.line), style: StrokeStyle(lineWidth: 8.5, lineCap: .round))
+        c.stroke(band, with: .color(Color(red: 0.98, green: 0.66, blue: 0.72)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+    }
+
+    /// A nón lá, the Vietnamese leaf hat, for Tết. The ears stick out behind it.
+    static func leafHat(_ c: GraphicsContext) {
+        /// The cone from its tip down to `t` of its height, with the near side of the rim curving down.
+        func cone(_ t: CGFloat) -> (left: CGPoint, right: CGPoint, dip: CGPoint) {
+            let y = -58 + 32 * t
+            return (CGPoint(x: -45 * t, y: y), CGPoint(x: 45 * t, y: y), CGPoint(x: 0, y: y + 11 * t))
+        }
+        let rim = cone(1)
+        var hat = Path()
+        hat.move(to: CGPoint(x: 0, y: -58))
+        hat.addLine(to: rim.right)
+        hat.addQuadCurve(to: rim.left, control: rim.dip)
+        hat.closeSubpath()
+        c.fill(hat, with: .color(Color(red: 0.97, green: 0.89, blue: 0.68)))
+        var inside = c
+        inside.clip(to: hat)
+        let straw = Color(red: 0.80, green: 0.64, blue: 0.38)
+        for t in [CGFloat(0.3), 0.54, 0.78] { // the bamboo hoops
+            let hoop = cone(t)
+            var line = Path()
+            line.move(to: hoop.left)
+            line.addQuadCurve(to: hoop.right, control: hoop.dip)
+            inside.stroke(line, with: .color(straw), lineWidth: 1.6)
+        }
+        c.stroke(hat, with: .color(Palette.line), style: StrokeStyle(lineWidth: CatRig.lineWidth, lineJoin: .round))
+    }
+
+    /// A red silk cap with a gold band, for Chinese New Year.
+    static func silkCap(_ c: GraphicsContext) {
+        let gold = Color(red: 1, green: 0.80, blue: 0.30)
+        var dome = Path()
+        dome.move(to: CGPoint(x: -24, y: -31))
+        dome.addCurve(to: CGPoint(x: 24, y: -31), control1: CGPoint(x: -22, y: -59), control2: CGPoint(x: 22, y: -59))
+        dome.closeSubpath()
+        CatRig.shape(dome, Color(red: 0.84, green: 0.16, blue: 0.18), c)
+        for side in [CGFloat(-1), 1] { // its panels
+            var seam = Path()
+            seam.move(to: CGPoint(x: 0, y: -51))
+            seam.addQuadCurve(to: CGPoint(x: side * 9, y: -34), control: CGPoint(x: side * 8, y: -45))
+            c.stroke(seam, with: .color(Color(red: 0.60, green: 0.07, blue: 0.11)), lineWidth: 1.6)
+        }
+        CatRig.shape(CatRig.ellipse(0, -53, 8, 8), gold, c, line: 2.2)
+        var band = Path()
+        band.move(to: CGPoint(x: -25, y: -30))
+        band.addQuadCurve(to: CGPoint(x: 25, y: -30), control: CGPoint(x: 0, y: -38))
+        c.stroke(band, with: .color(Palette.line), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+        c.stroke(band, with: .color(gold), style: StrokeStyle(lineWidth: 5.4, lineCap: .round))
+    }
+
     // MARK: Coffee, smoke and celebration
 
     static func mug(_ p: CatPose, _ coat: Coat, _ t: Double, _ outer: GraphicsContext) {
