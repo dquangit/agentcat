@@ -21,11 +21,13 @@ public enum IdleAction: String, Sendable, CaseIterable {
     }
 }
 
-/// Picks a random thing for the sleeping cat to do every few minutes.
+/// Picks a random thing for the sleeping cat to do every few minutes. Actions are dealt from a shuffled deck,
+/// so each comes up once before any comes up again.
 public struct IdleScheduler {
-    static let wait: ClosedRange<TimeInterval> = 120...300
+    static let wait: ClosedRange<TimeInterval> = 60...180
     private var nextAt: Date?
     private var last: IdleAction?
+    private var deck: [IdleAction] = []
 
     public init() {}
 
@@ -36,9 +38,12 @@ public struct IdleScheduler {
         return pick()
     }
 
-    /// Chooses an action right away, e.g. when the cat is clicked.
-    public mutating func pick() -> IdleAction {
-        let action = IdleAction.allCases.filter { $0 != last }.randomElement()!
+    private mutating func pick() -> IdleAction {
+        if deck.isEmpty {
+            deck = IdleAction.allCases.shuffled()
+            if deck.last == last { deck.swapAt(0, deck.count - 1) } // not twice in a row across two decks
+        }
+        let action = deck.removeLast()
         last = action
         nextAt = nil
         return action

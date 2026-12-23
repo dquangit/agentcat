@@ -137,12 +137,30 @@ private func mood(_ store: SessionStore, at offset: TimeInterval) -> Mood { stor
         var last: IdleAction?
         for _ in 0..<60 {
             #expect(s.tick(at: now, sleeping: true) == nil)
-            #expect(s.tick(at: now + 119, sleeping: true) == nil)
-            now += 301
+            #expect(s.tick(at: now + 59, sleeping: true) == nil)
+            now += 181
             let action = s.tick(at: now, sleeping: true)
             #expect(action != nil && action != last)
             last = action
         }
+    }
+
+    /// Every action comes up once per round, in a new order each time, even if the cat is woken in between.
+    @Test func everyActionGetsItsTurn() {
+        var s = IdleScheduler()
+        var now = t0, rounds: [[IdleAction]] = []
+        for _ in 0..<40 {
+            rounds.append(IdleAction.allCases.compactMap { _ in
+                _ = s.tick(at: now, sleeping: false)
+                _ = s.tick(at: now, sleeping: true)
+                now += 181
+                return s.tick(at: now, sleeping: true)
+            })
+        }
+        #expect(rounds.allSatisfy { Set($0) == Set(IdleAction.allCases) && $0.count == IdleAction.allCases.count })
+        #expect(Set(rounds).count > 1)
+        let all = rounds.flatMap { $0 }
+        #expect(zip(all, all.dropFirst()).allSatisfy { $0 != $1 })
     }
 
     @Test func activityResetsTheTimer() {

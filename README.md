@@ -17,7 +17,7 @@ are doing.
 | Done | Turn finished | Confetti and a little dance |
 | Sleeping | Nothing running | Dreams of fish |
 
-Every 2–5 minutes of sleep it wakes up to do something: stretch, groom, eat, chase a butterfly,
+Every 1–3 minutes of sleep it wakes up to do something, each in turn but in random order: stretch, groom, eat, chase a butterfly,
 play with yarn, climb a tree (and get stuck), run around, stretch out on the floor, scratch its
 post, knock the coffee off the table (and walk away from the mess), look around or hide in a box.
 
