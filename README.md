@@ -100,6 +100,7 @@ running, events are dropped.
 xcrun swift test                                             # unit tests
 xcrun swift run AgentCat --snapshots /some/existing/folder   # contact sheets of every pose; add --tuxedo, --calico, --dark, --christmas, --new-year, --cat-day, --halloween, --lunar vietnamese, --mid-autumn vietnamese or --emotion sad
 xcrun swift run AgentCat --gif assets/agentcat.gif           # the animation above
+scripts/make-icon.sh                                         # the app icon, from the cats' artwork
 ```
 
 A debug build (`xcrun swift run AgentCat`), or the app started with `--dev`, adds **Preview** to

@@ -25,6 +25,11 @@ if let flag = CommandLine.arguments.firstIndex(of: "--gif"), flag + 1 < CommandL
     exit(0)
 }
 
+if let folder = argument(after: "--icon") {
+    AppIcon.write(toFolder: folder)
+    exit(0)
+}
+
 if let id = Bundle.main.bundleIdentifier,
    NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != .current }) {
     exit(0) // one cat is enough

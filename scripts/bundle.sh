@@ -11,7 +11,8 @@ version=$(cat VERSION)
 bin=$(/usr/bin/xcrun swift build -c release "$@" --show-bin-path)
 
 app="$out/AgentCat.app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp assets/AppIcon.icns "$app/Contents/Resources/"
 cp "$bin/AgentCat" "$app/Contents/MacOS/"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -21,6 +22,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundleIdentifier</key><string>local.agentcat</string>
     <key>CFBundleName</key><string>AgentCat</string>
     <key>CFBundleExecutable</key><string>AgentCat</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$version</string>
     <key>CFBundleVersion</key><string>$version</string>

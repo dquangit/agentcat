@@ -176,7 +176,7 @@ enum CatRig {
 
     // MARK: Head (drawn around its own centre)
 
-    private static func head(_ p: CatPose, _ coat: Coat, _ season: Season?, _ outer: GraphicsContext) {
+    static func head(_ p: CatPose, _ coat: Coat, _ season: Season?, _ outer: GraphicsContext) {
         var c = outer
         c.translateBy(x: p.head.x, y: p.head.y)
         c.rotate(by: .degrees(p.headTilt))
