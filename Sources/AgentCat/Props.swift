@@ -6,7 +6,7 @@ enum Props {
     private static let glyphs: [String: Path] = {
         let base = NSFont.systemFont(ofSize: 100, weight: .heavy)
         let font = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 100) } ?? base
-        return Dictionary(uniqueKeysWithValues: ["z", "Z", "{ }", "</>", ";", "!", "?", "Meow!", "Don't touch me!"].map { label in
+        return Dictionary(uniqueKeysWithValues: ["z", "Z", "{ }", "</>", ";", "!", "?", "Meow!", "Grrr!", "Don't touch me!"].map { label in
             let line = CTLineCreateWithAttributedString(NSAttributedString(string: label, attributes: [.font: font]))
             let outline = CGMutablePath()
             for run in CTLineGetGlyphRuns(line) as! [CTRun] {
@@ -186,7 +186,10 @@ enum Props {
     }
 
     /// "Meow!" shouted in the red attention bubble.
-    static func meow(_ t: Double, _ outer: GraphicsContext) {
+    static func meow(_ t: Double, _ c: GraphicsContext) { shout("Meow!", t, c) }
+    static func growl(_ t: Double, _ c: GraphicsContext) { shout("Grrr!", t, c) }
+
+    private static func shout(_ word: String, _ t: Double, _ outer: GraphicsContext) {
         var c = outer
         let beat = CGFloat(abs(sin(t * 4.2)))
         c.translateBy(x: 178, y: 62)
@@ -199,7 +202,50 @@ enum Props {
         bubble.closeSubpath()
         bubble = bubble.union(Path(roundedRect: CGRect(x: -30, y: -44, width: 60, height: 33), cornerRadius: 13))
         CatRig.shape(bubble, Color(red: 0.93, green: 0.30, blue: 0.28), c)
-        text("Meow!", size: 15, .white, halo: 0, at: CGPoint(x: 0, y: -27.5), c)
+        text(word, size: 15, .white, halo: 0, at: CGPoint(x: 0, y: -27.5), c)
+    }
+
+    /// A forepaw reaching out of the screen, bigger the nearer it gets, with its claws out.
+    static func claws(at paw: CGPoint, _ reach: CGFloat, side: CGFloat, _ coat: Coat, _ outer: GraphicsContext) {
+        var c = outer
+        c.translateBy(x: paw.x, y: paw.y)
+        c.rotate(by: .degrees(side * 14))
+        c.scaleBy(x: 0.4 + reach, y: 0.4 + reach)
+        for x in [CGFloat(-11), 0, 11] {
+            var claw = Path()
+            claw.move(to: CGPoint(x: x - 3.6, y: 8))
+            claw.addQuadCurve(to: CGPoint(x: x - side * 3, y: 27), control: CGPoint(x: x - 4, y: 18))
+            claw.addQuadCurve(to: CGPoint(x: x + 3.6, y: 8), control: CGPoint(x: x + 4, y: 18))
+            claw.closeSubpath()
+            CatRig.shape(claw, .white, CatRig.faded(c, reach), line: 1.8, ink: coat.line)
+        }
+        var pad = CatRig.ellipse(0, -2, 36, 28)
+        for x in [CGFloat(-11), 0, 11] { pad = pad.union(CatRig.ellipse(x, 7, 13, 14)) }
+        CatRig.shape(pad, coat.light, c, line: 2.8, ink: coat.line)
+        for x in [CGFloat(-5.5), 5.5] {
+            var toe = Path()
+            toe.move(to: CGPoint(x: x, y: 5))
+            toe.addLine(to: CGPoint(x: x, y: 10))
+            c.stroke(toe, with: .color(coat.line), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+        }
+    }
+
+    /// Three claw marks torn across the screen, from the upper left or right (`side`) down to the other side.
+    static func slashes(_ torn: CGFloat, side: CGFloat, _ c: GraphicsContext) {
+        for i in -1...1 {
+            let step = CGFloat(i) * 17
+            let from = CGPoint(x: 110 + side * (62 + step * 0.5), y: 66 + step), full = CGPoint(x: 110 - side * (22 - step * 0.5), y: 146 + step)
+            let to = Poses.mix(from, full, torn)
+            let mid = Poses.mix(from, to, 0.5)
+            var mark = Path() // pointed at both ends, thickest in the middle
+            mark.move(to: from)
+            mark.addQuadCurve(to: to, control: CGPoint(x: mid.x - side * 6, y: mid.y - 10))
+            mark.addQuadCurve(to: from, control: CGPoint(x: mid.x + side * 1, y: mid.y + 2))
+            c.drawLayer { // fades as one shape
+                $0.stroke(mark, with: .color(Palette.line), style: StrokeStyle(lineWidth: 4, lineJoin: .round))
+                $0.fill(mark, with: .color(.white))
+            }
+        }
     }
 
     /// "Don't touch me!" in a speech bubble above the head.

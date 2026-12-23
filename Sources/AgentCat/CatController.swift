@@ -52,6 +52,11 @@ final class CatController {
     }
     /// Something the sleeping cat is doing for a moment: an idle action, or telling you off for a click.
     @ObservationIgnored private var idle: (act: Act, until: Date)?
+    /// What the cat does about being clicked over and over, whatever else it was doing: each act and when it ends.
+    @ObservationIgnored private var outburst: [(act: Act, until: Date)] = []
+    /// How long it stays away once it has run off.
+    static let awayFor: TimeInterval = 60
+    @ObservationIgnored private var temper = Temper()
     /// How long the cat asks nicely before it gets angry about it.
     static let angryAfter: TimeInterval = 60
     @ObservationIgnored private var waitingSince: Date?
@@ -127,12 +132,23 @@ final class CatController {
     }
 
     func click() {
+        let now = Date.now
         if preview != nil {
             animator.poke()
         } else if display.mood == .needsYou {
             store.dismissAttention()
+        } else if !outburst.isEmpty {
+            return // too busy scratching or running to notice
+        } else if case let response = temper.click(at: now), response != .none {
+            let settled = 0.4 // each act holds its last pose this long
+            if response == .scratch {
+                outburst = [(.provoked, now + Poses.provokedLength - settled)]
+            } else {
+                let left = now + Poses.fleeingLength - settled, back = left + Self.awayFor
+                outburst = [(.fleeing, left), (.gone, back), (.returning, back + Poses.returningLength - settled)]
+            }
         } else if display.mood == .sleeping, idle == nil {
-            begin(.disturbed, at: .now)
+            begin(.disturbed, at: now)
         } else {
             animator.poke()
         }
@@ -156,23 +172,27 @@ final class CatController {
 
         if let preview {
             idle = nil
+            outburst = []
             animator.play(preview, at: now)
             animator.feel(preview == .mood(.sleeping) ? nil : previewEmotion, at: now)
             return scheduleNextRefresh(resting: false)
         }
 
         let asleep = next.mood == .sleeping
-        if !asleep || now >= idle?.until ?? .distantFuture { idle = nil }
-        if idle == nil, let action = scheduler.tick(at: now, sleeping: asleep && !paused && !animator.still) {
+        // Nothing may hide that an agent needs you, not even a tantrum: the cat comes straight back
+        outburst.removeAll { next.mood == .needsYou || now >= $0.until }
+        let provoked = !outburst.isEmpty
+        if !asleep || provoked || now >= idle?.until ?? .distantFuture { idle = nil }
+        if idle == nil, let action = scheduler.tick(at: now, sleeping: asleep && !provoked && !paused && !animator.still) {
             begin(.idle(action), at: now)
         }
         waitingSince = next.mood == .needsYou ? waitingSince ?? now : nil
         let angry = now.timeIntervalSince(waitingSince ?? now) >= Self.angryAfter
-        let act = idle?.act ?? (angry ? .angry : .mood(next.mood))
+        let act = outburst.first?.act ?? idle?.act ?? (angry ? .angry : .mood(next.mood))
         animator.play(act, at: now)
         let emotion = previewEmotion ?? emotions.tick(at: now)
         animator.feel(act.canFeel ? emotion : nil, at: now)
-        let resting = asleep && idle == nil && !animator.still
+        let resting = asleep && !provoked && idle == nil && !animator.still
         if resting { settleIntoSleep() }
         scheduleNextRefresh(resting: resting && animator.flipbook != nil)
     }

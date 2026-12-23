@@ -71,6 +71,8 @@ scripts/install-hooks.sh   # connects Claude Code and Codex
 - **Drag** to move the cat. **Hover** to see the project and state.
 - **Click** a sleeping cat and it wakes up to tell you not to touch it, then goes back to sleep.
   Click a waving cat to dismiss the alert.
+- **Click it five times in a row**, quickly, and it loses its temper: it growls and claws at your screen.
+  Keep clicking after the third time and it runs away for a minute, unless an agent needs you.
 - **Right-click**, or use the paw in the menu bar, for sessions, hide, size, launch at login and quit.
 - **Cat** in that menu switches between the orange tabby, the tuxedo and the calico. New coats go in
   `Sources/AgentCat/Coat.swift`.

@@ -288,14 +288,16 @@ extension LunarFestival.Tradition {
 }
 
 extension Act {
-    /// Every act: the agent states, angry and disturbed first, then the idle actions.
-    static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + [("angry", Act.angry), ("disturbed", Act.disturbed)]
+    /// Every act: the agent states, angry and what clicks lead to, then the idle actions.
+    static let all = Mood.allCases.map { ($0.rawValue, Act.mood($0)) } + [("angry", Act.angry), ("disturbed", Act.disturbed),
+                                                                ("provoked", Act.provoked), ("fleeing", Act.fleeing),
+                                                                ("returning", Act.returning)]
         + IdleAction.allCases.map { ($0.rawValue, Act.idle($0)) }
 
     /// Whether a random emotion can show on top. Not asleep, celebrating, or already cross.
     var canFeel: Bool {
         switch self {
-        case .mood(.sleeping), .mood(.done), .angry, .disturbed: false
+        case .mood(.sleeping), .mood(.done), .angry, .disturbed, .provoked, .fleeing, .gone, .returning: false
         default: true
         }
     }
@@ -306,6 +308,10 @@ extension Act {
         case .mood(let mood): mood.label
         case .angry: "Angry (kept waiting)"
         case .disturbed: "Woken by a click"
+        case .provoked: "Clicked too much"
+        case .fleeing: "Run away"
+        case .gone: "Away"
+        case .returning: "Come back"
         case .idle(.stretch): "Stretch"
         case .idle(.groom): "Groom"
         case .idle(.butterfly): "Chase a butterfly"

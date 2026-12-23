@@ -42,6 +42,9 @@ enum CatRig {
         head(p, coat, season, cat)
         if fours { limb(from: p.shoulderL, to: p.pawL, out: -5, coat, cat, fur: coat.frontLeg(left: true)) }
         else if p.armsBehind <= 0.5 { arms(p, coat, cat) }
+        for (reach, paw, side) in [(p.clawsL, p.pawL, CGFloat(-1)), (p.clawsR, p.pawR, 1)] where reach > 0 {
+            Props.claws(at: paw, reach, side: side, coat, cat)
+        }
         if p.mug > 0 { Props.mug(p, coat, t, faded(cat, p.mug)) }
 
         if p.bowl > 0 { faded(c, p.bowl).drawLayer { Props.bowl(p, $0) } }
@@ -59,8 +62,11 @@ enum CatRig {
         if p.alert > 0 { Props.alert(t, faded(c, p.alert)) }
         if p.meow > 0 { Props.meow(t, faded(c, p.meow)) }
         if p.dontTouch > 0 { Props.dontTouch(faded(c, p.dontTouch)) }
+        if p.growl > 0 { Props.growl(t, faded(c, p.growl)) }
         if p.question > 0 { Props.question(p.questionAt, t, faded(c, p.question)) }
         if p.vein > 0 { Props.vein(t, faded(c, p.vein)) }
+        if p.slashR > 0 { Props.slashes(p.tornR, side: 1, faded(c, p.slashR)) }
+        if p.slashL > 0 { Props.slashes(p.tornL, side: -1, faded(c, p.slashL)) }
         if p.puff > 0 { Props.puff(p.puffAge, faded(c, p.puff)) }
     }
 

@@ -9,6 +9,10 @@ enum Act: Equatable {
     case angry
     /// Woken by a click: "Don't touch me!", then back to sleep.
     case disturbed
+    /// Clicked over and over: growls and claws at you.
+    case provoked
+    /// Clicked even after that: runs off, stays away for a while, and comes back.
+    case fleeing, gone, returning
 }
 
 /// One step of a routine: a pose as a function of the seconds since the step began.
@@ -32,6 +36,10 @@ enum Poses {
         case .mood(.needsYou): [Beat(length: 2.6, pose: waveHello), Beat(length: 1.8, pose: hopForAttention), Beat(length: 2, pose: plead)]
         case .mood(.done): [Beat(length: 2.2, pose: cheer), Beat(length: 3.8, pose: dance)]
         case .disturbed: [Beat(length: 4.8, pose: disturbed)]
+        case .provoked: [Beat(length: provokedLength, pose: provoked)]
+        case .fleeing: [Beat(length: fleeingLength, pose: fleeing)]
+        case .gone: [Beat(length: 1, pose: { _ in fleeing(fleeingLength) })]
+        case .returning: [Beat(length: returningLength, pose: returning)]
         case .angry: [Beat(length: 3.4, pose: glare), Beat(length: 2.6, pose: tapPaw), Beat(length: 2.6, pose: hmph), Beat(length: 2.2, pose: sideEye)]
         case .idle(.stretch): [Beat(length: IdleAction.stretch.duration, pose: stretching)]
         case .idle(.groom): [Beat(length: 7, pose: grooming)]
@@ -957,6 +965,105 @@ enum Poses {
         var p = CatPose.mix(sleeping(t), cross, up)
         p = CatPose.mix(p, sleeping(t), down)
         return p
+    }
+
+    // These end in a pose they hold for the last 0.4 seconds, so the next act can take over on time
+    static let provokedLength = 5.2, fleeingLength = 2.4, returningLength = 5.2
+
+    /// Clicked once too often: growls, claws at the screen with one paw and then the other, and turns its
+    /// nose up. It starts and ends sitting calmly, to blend with whatever comes before and after.
+    static func provoked(_ t: Double) -> CatPose {
+        let mad = hold(t, 0, 4.8, edge: 0.25)
+        var p = sitting(t)
+        p.brows = 1
+        p.frown = 1
+        p.eyes = 0.75
+        p.look = .zero
+        p.earL = 34
+        p.earR = 34
+        p.vein = 1
+        p.flush = 1
+        p.head.x += CGFloat(sin(t * 38)) * 1.2 // shaking with rage
+        let thump = pulse(t, every: 0.5, length: 0.3)
+        p.tail2 = CGPoint(x: 176, y: 166 - thump * 16)
+        p.tail3 = CGPoint(x: 196, y: 160 - thump * 30)
+
+        let growl = hold(t, 0.15, 1.15, edge: 0.15)
+        p.growl = growl
+        p.mouth = max(growl, hold(t, 1.15, 2.7, edge: 0.15) * 0.6)
+
+        // Each paw winds up, then rips down across to the other side
+        func swipe(_ from: Double, _ left: Bool) -> (paw: CGPoint, claws: CGFloat, torn: CGFloat, slash: CGFloat) {
+            let side: CGFloat = left ? -1 : 1
+            let rest = left ? p.pawL : p.pawR
+            let high = CGPoint(x: 100 + side * 58, y: 66), low = CGPoint(x: 100 - side * 16, y: 150)
+            let wind = ramp(t, from, from + 0.3), rip = ramp(t, from + 0.35, from + 0.6), fade = ramp(t, from + 0.95, from + 1.5), back = ramp(t, from + 0.75, from + 1)
+            return (mix(mix(mix(rest, high, wind), low, rip), rest, back), wind * (1 - back), rip, (rip > 0 ? 1 : 0) * (1 - fade))
+        }
+        let right = swipe(0.95, false), left = swipe(1.7, true)
+        p.pawR = right.paw
+        p.clawsR = right.claws
+        p.tornR = right.torn
+        p.slashR = right.slash
+        p.pawL = left.paw
+        p.clawsL = left.claws
+        p.tornL = left.torn
+        p.slashL = left.slash
+        p.lean = 4 * (left.claws - right.claws)
+        p.lift = 5 * max(left.claws, right.claws)
+
+        let hmph = hold(t, 3, 4.7, edge: 0.3)
+        p.headTilt = -13 * hmph
+        p.head.x -= 6 * hmph
+        p.eyes *= 1 - hmph
+        return CatPose.mix(sitting(t), p, mad)
+    }
+
+    /// A flat-out run on all fours, in place.
+    private static func running(_ t: Double) -> CatPose {
+        var p = standing(t)
+        let x = (t / 0.4).truncatingRemainder(dividingBy: 1), air = CGFloat(sin(x * .pi))
+        p.lift = air * 16
+        p.lean = CGFloat(cos(x * .pi)) * 9
+        p.pawL = mix(p.pawL, CGPoint(x: 54, y: 162), air) // front legs reach forward
+        p.pawR = mix(p.pawR, CGPoint(x: 66, y: 166), air)
+        p.footL = mix(p.footL, CGPoint(x: 166, y: 166), air) // back legs kick out behind
+        p.footR = mix(p.footR, CGPoint(x: 178, y: 162), air)
+        return p
+    }
+
+    /// Has had enough: jumps up in alarm and bolts off to the left.
+    static func fleeing(_ t: Double) -> CatPose {
+        var alarmed = sitting(t)
+        alarmed.lift = pulse(t, every: 10, length: 0.4) * 16
+        var run = running(t)
+        let gone = CGFloat(min(1, max(0, (t - 0.75) / 1.2)))
+        run.shift = -240 * gone * gone // gathers speed
+        var p = CatPose.mix(alarmed, run, ramp(t, 0.45, 0.75))
+        p.eyes = 1.3
+        p.earL = 30
+        p.earR = 30
+        p.brows = -0.7
+        p.mouth = 0.4
+        return p
+    }
+
+    /// Trots back in from the right, as if it went round, and sits down still a little sulky.
+    static func returning(_ t: Double) -> CatPose {
+        var trot = standing(t)
+        trot.shift = 240 * (1 - CGFloat(min(1, t / 2.2)))
+        walk(&trot, t, 1)
+        trot.eyes = 0.6
+        var sat = sitting(t)
+        let sulk = 1 - ramp(t, 4, 4.7)
+        sat.look = CGPoint(x: 0.9 * sulk, y: 0) // won't look at you yet
+        sat.headTilt = -8 * sulk
+        sat.eyes = min(sat.eyes, 1 - 0.4 * sulk)
+        sat.frown = 0.6 * sulk
+        sat.brows = 0.5 * sulk
+        trot.frown = 0.6
+        trot.brows = 0.5
+        return CatPose.mix(trot, sat, ramp(t, 2.2, 2.8))
     }
 
     // MARK: Emotions
