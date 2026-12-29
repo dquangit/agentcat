@@ -48,9 +48,14 @@ cd AgentCat
 ./install.sh   # copies the cat to ~/Applications and starts it
 ```
 
-Then right-click the cat and choose **Start Observing Agents**. This adds hooks to Claude Code and Codex,
-and backs up their settings first. For Codex, run `/hooks` once and trust the new hooks; Codex skips them until you do. Agent sessions
-that were already open may need a restart.
+Then connect your agents:
+
+1. Right-click the cat and choose **Start Observing Agents**. This adds hooks to Claude Code and Codex, and
+   backs up their settings first.
+2. In Codex, run `/hooks` once and trust the new hooks. Codex skips them until you do.
+3. If a session that was already open doesn't show up in the cat's menu, restart it.
+
+To update, run the same install commands again. Agents that are already connected stay connected.
 
 The app isn't notarized by Apple, so macOS blocks it if you download it with a browser. Use the
 commands above, or build it yourself.
@@ -74,11 +79,12 @@ Then choose **Start Observing Agents** in the cat's menu, as above.
   Click a waving cat to dismiss the alert.
 - **Click it five times in a row**, quickly, and it loses its temper: it growls and claws at your screen.
   Keep clicking after the third time and it runs away for a minute, unless an agent needs you.
-- **Right-click**, or use the paw in the menu bar, for sessions, hide, size, launch at login and quit.
-- **Start Observing Agents** and **Stop Observing Agents** in that menu connect and disconnect Claude Code and
-  Codex. If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME` in your shell, the menu can't see it: run
-  `install-hooks.sh` or `uninstall-hooks.sh` in `~/Applications/AgentCat.app/Contents/Resources` from there instead.
-- **Cat** in that menu switches between the orange tabby, the tuxedo and the calico. New coats go in
+- **Right-click**, or use the paw in the menu bar, for the list of sessions and all the settings below.
+- **Start Observing Agents** and **Stop Observing Agents** connect and disconnect Claude Code and Codex. If you
+  set `CLAUDE_CONFIG_DIR` or `CODEX_HOME` in your shell, the menu can't see it: from that shell, run
+  `install-hooks.sh` or `uninstall-hooks.sh` in `~/Applications/AgentCat.app/Contents/Resources` instead.
+- **Hide Cat**, **Size** and **Launch at Login** do what they say.
+- **Cat** switches between the orange tabby, the tuxedo and the calico. New coats go in
   `Sources/AgentCat/Coat.swift`.
 
 `scripts/demo.sh` plays every animation on a loop.
@@ -96,6 +102,8 @@ running, events are dropped.
 
 - `Sources/AgentCatCore`: event parsing, command classification, session state (tested)
 - `Sources/agentcat-hook`: the helper
+- `scripts/install-hooks.sh` and `scripts/uninstall-hooks.sh`: edit the agents' settings. They are copied into the
+  app, and the menu runs them.
 - `Sources/AgentCat`: the window and the cat. Poses are functions of time in `Poses.swift`.
   Asleep, the cat switches from live drawing to a saved loop (`SleepFlipbook.swift`) that macOS
   plays by itself, so it uses almost no power.
@@ -110,7 +118,8 @@ scripts/make-icon.sh                                         # the app icon, fro
 A debug build (`xcrun swift run AgentCat`), or the app started with `--dev`, adds **Preview** to
 the cat's menu: pick any state or idle action to play it, and **Live** to follow the agents
 again. It can also show any season, whatever the date. Give a dev cat its own socket, `AGENTCAT_SOCKET=/tmp/dev.sock xcrun swift run AgentCat`,
-or it takes the agents' events away from your installed cat.
+or it takes the agents' events away from your installed cat. **Start Observing Agents** is greyed out under
+`swift run`, because only the built app contains the hook scripts.
 
 Use `xcrun swift`, so that Xcode's toolchain is used even if another Swift comes first on your `PATH`.
 
