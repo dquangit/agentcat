@@ -32,11 +32,11 @@ apply() {
     base="$file.agentcat-$(date +%Y%m%d-%H%M%S)"
     backup=$base
     while [[ -e $backup ]]; do backup="$base-$((n++))"; done # never overwrite a backup
-    cp -p "$file" "$backup"
+    cp -p "$file" "$backup" || return 1 # callers that use || turn off set -e in here
     echo "Backup: $backup"
   else
-    (umask 077; : > "$file")
+    (umask 077; : > "$file") || return 1
   fi
-  printf '%s\n' "$new" > "$file" # writing in place keeps permissions and symlinks
+  printf '%s\n' "$new" > "$file" || return 1 # writing in place keeps permissions and symlinks
   echo "Updated: $file"
 }

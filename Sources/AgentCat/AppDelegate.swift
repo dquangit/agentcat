@@ -142,6 +142,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let agent = session.agent == .claude ? "Claude Code" : "Codex"
             add("\(session.project.isEmpty ? agent : "\(session.project) (\(agent))") — \(session.mood.label)", nil)
         }
+        let observing = AgentHooks.areInstalled
+        add(observing ? "Stop Observing Agents" : "Start Observing Agents",
+            Self.hookScript(observing ? "uninstall-hooks" : "install-hooks") == nil ? nil : #selector(toggleObserving))
         menu.addItem(.separator())
         func addSubmenu(_ title: String, _ submenu: NSMenu) {
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
@@ -247,6 +250,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         showCat()
         panel.setFrameOrigin(NSPoint(x: feet.x - panel.frame.width / 2, y: feet.y))
         settle(animated: false)
+    }
+
+    /// Only the built app has the scripts, so `swift run` can't change the agents' settings.
+    private static func hookScript(_ name: String) -> URL? { Bundle.main.url(forResource: name, withExtension: "sh") }
+
+    @objc private func toggleObserving() {
+        let stopping = AgentHooks.areInstalled
+        let failure = "Couldn't \(stopping ? "stop" : "start") observing agents"
+        guard let script = Self.hookScript(stopping ? "uninstall-hooks" : "install-hooks") else { return }
+        let process = Process(), pipe = Pipe()
+        process.executableURL = URL(filePath: "/bin/bash")
+        process.arguments = [script.path]
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do {
+            try process.run()
+            let output = String(decoding: try pipe.fileHandleForReading.readToEnd() ?? Data(), as: UTF8.self)
+            process.waitUntilExit()
+            if stopping, !AgentHooks.areInstalled { controller.forgetSessions() }
+            if process.terminationStatus != 0 {
+                tell(failure, output)
+            } else if !stopping {
+                if AgentHooks.areInstalled {
+                    tell("The cat is observing your agents",
+                         "In Codex, run /hooks once and trust the new hooks. Sessions that are already open may need a restart.")
+                } else {
+                    tell("No agents to observe", "Install Claude Code or Codex first, then try again.")
+                }
+            }
+        } catch {
+            tell(failure, error.localizedDescription)
+        }
+    }
+
+    private func tell(_ title: String, _ details: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = details
+        NSApp.activate()
+        alert.runModal()
     }
 
     @objc private func toggleLogin() {

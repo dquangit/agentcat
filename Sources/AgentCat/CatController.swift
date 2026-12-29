@@ -115,6 +115,12 @@ final class CatController {
 
     var sessions: [SessionSummary] { store.summaries(at: .now) }
 
+    /// For when the agents stop reporting: nothing would ever update these sessions again.
+    func forgetSessions() {
+        store = SessionStore()
+        refresh()
+    }
+
     /// Whether something is drawn within a few points of `point`, measured from the view's top left.
     func isCat(at point: CGPoint) -> Bool {
         let reach: CGFloat = 4, now = Date.now

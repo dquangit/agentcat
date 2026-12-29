@@ -45,11 +45,11 @@ Needs macOS 15 or later, on Apple silicon or Intel.
 ```sh
 curl -fsSL https://github.com/dquangit/agentcat/releases/latest/download/AgentCat.tar.gz | tar -xz
 cd AgentCat
-./install.sh         # copies the cat to ~/Applications and starts it
-./install-hooks.sh   # connects Claude Code and Codex; backs up their settings first
+./install.sh   # copies the cat to ~/Applications and starts it
 ```
 
-For Codex, run `/hooks` once and trust the new hooks; Codex skips them until you do. Agent sessions
+Then right-click the cat and choose **Start Observing Agents**. This adds hooks to Claude Code and Codex,
+and backs up their settings first. For Codex, run `/hooks` once and trust the new hooks; Codex skips them until you do. Agent sessions
 that were already open may need a restart.
 
 The app isn't notarized by Apple, so macOS blocks it if you download it with a browser. Use the
@@ -60,9 +60,10 @@ commands above, or build it yourself.
 Needs Xcode.
 
 ```sh
-scripts/build-app.sh       # builds, installs to ~/Applications and starts the cat
-scripts/install-hooks.sh   # connects Claude Code and Codex
+scripts/build-app.sh   # builds, installs to ~/Applications and starts the cat
 ```
+
+Then choose **Start Observing Agents** in the cat's menu, as above.
 
 `scripts/package.sh` makes the release download. The version number is in `VERSION`.
 
@@ -74,6 +75,9 @@ scripts/install-hooks.sh   # connects Claude Code and Codex
 - **Click it five times in a row**, quickly, and it loses its temper: it growls and claws at your screen.
   Keep clicking after the third time and it runs away for a minute, unless an agent needs you.
 - **Right-click**, or use the paw in the menu bar, for sessions, hide, size, launch at login and quit.
+- **Start Observing Agents** and **Stop Observing Agents** in that menu connect and disconnect Claude Code and
+  Codex. If you set `CLAUDE_CONFIG_DIR` or `CODEX_HOME` in your shell, the menu can't see it: run
+  `install-hooks.sh` or `uninstall-hooks.sh` in `~/Applications/AgentCat.app/Contents/Resources` from there instead.
 - **Cat** in that menu switches between the orange tabby, the tuxedo and the calico. New coats go in
   `Sources/AgentCat/Coat.swift`.
 
@@ -118,11 +122,8 @@ Use `xcrun swift`, so that Xcode's toolchain is used even if another Swift comes
 
 ## Uninstall
 
-```sh
-./uninstall-hooks.sh   # in scripts/ if you built from source; removes only AgentCat's hooks; backups stay next to the originals
-```
-
-Then quit the cat and delete `~/Applications/AgentCat.app` and `~/.agentcat`.
+Choose **Stop Observing Agents** in the cat's menu. It removes only AgentCat's hooks; backups stay next to the
+originals. Then quit the cat and delete `~/Applications/AgentCat.app` and `~/.agentcat`.
 
 ## License
 

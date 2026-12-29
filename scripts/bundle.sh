@@ -14,6 +14,7 @@ app="$out/AgentCat.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp assets/AppIcon.icns "$app/Contents/Resources/"
 cp "$bin/AgentCat" "$app/Contents/MacOS/"
+cp scripts/{install-hooks.sh,uninstall-hooks.sh,hooks-common.sh} "$app/Contents/Resources/" # run from the cat's menu
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -36,4 +37,4 @@ cp "$bin/agentcat-hook" "$out/"
 # Debug records hold the paths of the folder this was built in.
 strip -Sx "$app/Contents/MacOS/AgentCat" "$out/agentcat-hook" 2>/dev/null
 codesign --force --sign "${AGENTCAT_SIGN_IDENTITY:--}" "$app" "$out/agentcat-hook"
-cp scripts/{install.sh,install-hooks.sh,uninstall-hooks.sh,hooks-common.sh} LICENSE "$out/"
+cp scripts/install.sh LICENSE "$out/"

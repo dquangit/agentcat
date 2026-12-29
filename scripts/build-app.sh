@@ -5,4 +5,3 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 "$(dirname "$0")/bundle.sh" "$stage"
 "$stage/install.sh"
-echo "Next: scripts/install-hooks.sh"
